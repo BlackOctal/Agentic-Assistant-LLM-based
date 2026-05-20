@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYNCOS AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Variables ─────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090f;
+  --surface:#111118;
+  --surface2:#18181f;
+  --surface3:#1e1e28;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --accent:#7c3aed;
+  --accent2:#6d28d9;
+  --accent-glow:rgba(124,58,237,0.35);
+  --green:#22c55e;
+  --red:#ef4444;
+  --yellow:#f59e0b;
+  --text:#e8e8f2;
+  --text2:#9ca3af;
+  --text3:#6b7280;
+  --font:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --sidebar-w:210px;
+  --topbar-h:50px;
+  --radius:10px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased}
+
+/* ── Shell ─────────────────────────────────────────────────────── */
+.shell{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* ── Top Bar ───────────────────────────────────────────────────── */
+.topbar{
+  height:var(--topbar-h);display:flex;align-items:center;gap:8px;
+  padding:0 12px;background:var(--surface);
+  border-bottom:1px solid var(--border);flex-shrink:0;z-index:100;
+}
+.topbar-logo{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-right:4px}
+.logo-hex{
+  width:28px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,var(--accent),#a855f7);
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-hex svg{width:14px;height:14px;stroke:white;stroke-width:2;fill:none}
+.logo-wordmark{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--text)}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:.12em;font-weight:500;margin-top:1px}
+
+.address-wrap{
+  flex:1;display:flex;align-items:center;gap:8px;height:32px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:20px;
+  padding:0 12px;transition:border-color .15s;
+}
+.address-wrap:focus-within{border-color:rgba(124,58,237,.5)}
+.address-icon svg{width:13px;height:13px;color:var(--text3);flex-shrink:0}
+.address-input{
+  flex:1;background:none;border:none;outline:none;color:var(--text);
+  font-size:12.5px;font-family:var(--font);caret-color:var(--accent);
+}
+.address-input::placeholder{color:var(--text3)}
+
+.topbar-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.tb-btn{
+  height:28px;padding:0 12px;border-radius:7px;border:none;
+  font-size:11.5px;font-weight:600;font-family:var(--font);cursor:pointer;
+  display:flex;align-items:center;gap:5px;transition:all .15s;
+}
+.tb-btn svg{width:12px;height:12px;stroke-width:2}
+.tb-btn.ghost{background:rgba(255,255,255,.06);color:var(--text2);border:1px solid var(--border)}
+.tb-btn.ghost:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.model-badge{
+  display:flex;align-items:center;gap:5px;padding:0 10px;height:26px;
+  background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.3);
+  border-radius:6px;cursor:pointer;position:relative;user-select:none;
+  transition:background .15s,border-color .15s;
+}
+.model-badge:hover{background:rgba(124,58,237,.22);border-color:rgba(124,58,237,.6)}
+.model-badge-dot{width:5px;height:5px;border-radius:50%;background:var(--text3)}
+.model-badge-dot.online{background:var(--green);box-shadow:0 0 5px rgba(34,197,94,.5)}
+.model-badge-dot.offline{background:var(--red)}
+.model-badge-name{font-size:11px;font-weight:600;color:var(--accent);font-family:var(--mono)}
+.model-badge-arrow{font-size:8px;color:var(--accent);opacity:.7;margin-left:2px}
+/* ── Model picker dropdown ─────────────────────────────────── */
+.model-dropdown{
+  position:absolute;top:calc(100% + 8px);right:0;
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:11px;padding:6px;min-width:220px;z-index:99999;
+  box-shadow:0 12px 32px rgba(0,0,0,.6);
+  display:none;flex-direction:column;gap:1px;
+}
+.model-dropdown.show{display:flex}
+.model-dd-group{
+  font-size:9.5px;color:var(--text3);font-weight:700;
+  padding:7px 9px 3px;letter-spacing:.06em;text-transform:uppercase;
+}
+.model-dd-item{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;
+  border-radius:7px;cursor:pointer;font-size:12px;
+  font-family:var(--mono);color:var(--text2);transition:background .1s;
+}
+.model-dd-item:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.model-dd-item.active{background:rgba(124,58,237,.18);color:var(--accent);font-weight:600}
+.model-dd-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;background:var(--text3)}
+.model-dd-dot.green{background:var(--green)}
+.model-dd-dot.purple{background:var(--accent)}
+.model-dd-dot.blue{background:#60a5fa}
+.model-dd-dot.orange{background:#fb923c}
+.dd-model-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-tag{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;flex-shrink:0;letter-spacing:.04em}
+.chat-tag{background:rgba(34,197,94,.18);color:var(--green)}
+.code-tag{background:rgba(124,58,237,.18);color:var(--accent)}
+.dd-set-btns{display:flex;gap:2px;flex-shrink:0;opacity:0;transition:opacity .15s}
+.model-dd-item:hover .dd-set-btns{opacity:1}
+.dd-set-btn{
+  background:none;border:1px solid var(--border);border-radius:4px;
+  cursor:pointer;font-size:11px;padding:1px 4px;color:var(--text3);
+  transition:background .1s,border-color .1s;
+}
+.dd-set-btn:hover{background:rgba(255,255,255,.1);border-color:var(--border2);color:var(--text)}
+
+/* ── Body ──────────────────────────────────────────────────────── */
+.body{display:flex;flex:1;overflow:hidden}
+
+/* ── Sidebar ───────────────────────────────────────────────────── */
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 8px;overflow-y:auto}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:9px;padding:8px 10px;
+  border-radius:8px;border:none;background:none;color:var(--text2);
+  font-size:13px;font-weight:500;font-family:var(--font);cursor:pointer;
+  transition:all .15s;text-align:left;
+}
+.nav-btn svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.8}
+.nav-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-btn.active{background:rgba(124,58,237,.15);color:var(--accent)}
+.nav-section{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;padding:10px 10px 4px}
+
+.sidebar-status{padding:10px 12px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px}
+.status-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text3)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background .3s}
+.status-dot.online{background:var(--green);box-shadow:0 0 6px rgba(34,197,94,.4)}
+.status-dot.offline{background:var(--red)}
+.status-label{flex:1}
+.status-val{font-size:10px;color:var(--text2);font-family:var(--mono)}
+
+/* ── Main Area ─────────────────────────────────────────────────── */
+.main{flex:1;display:flex;overflow:hidden;min-width:0}
+
+/* ── Views ─────────────────────────────────────────────────────── */
+.view{display:none;flex:1;flex-direction:column;overflow:hidden;min-width:0}
+.view.active{display:flex}
+
+/* ── Chat View ─────────────────────────────────────────────────── */
+.chat-container{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.chat-toolbar{
+  display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;
+}
+.toolbar-label{font-size:11px;font-weight:600;color:var(--text3)}
+.ctrl-select{
+  background:var(--surface2);border:1px solid var(--border);border-radius:7px;
+  color:var(--text);padding:5px 10px;font-size:12px;font-family:var(--font);
+  outline:none;cursor:pointer;transition:border-color .15s;
+}
+.ctrl-select:focus{border-color:rgba(124,58,237,.4)}
+.ctrl-select option{background:#1a1a2e}
+.refresh-btn{
+  margin-left:auto;width:28px;height:28px;border-radius:7px;
+  border:1px solid var(--border);background:var(--surface2);
+  color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+}
+.refresh-btn:hover{border-color:rgba(124,58,237,.5);color:var(--accent)}
+.refresh-btn svg{width:13px;height:13px;stroke-width:2}
+
+.messages-area{
+  flex:1;overflow-y:auto;padding:20px 16px;
+  display:flex;flex-direction:column;
+}
+.messages-area::-webkit-scrollbar{width:4px}
+.messages-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px}
+
+/* Orb */
+.orb-wrap{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:18px;padding:40px;
+}
+.orb{
+  width:90px;height:90px;border-radius:50%;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.orb-ring{
+  position:absolute;border-radius:50%;border:1px solid rgba(124,58,237,.25);
+  animation:spin 10s linear infinite;
+}
+.orb-ring-1{width:100%;height:100%;animation-duration:10s}
+.orb-ring-2{width:78%;height:78%;border-color:rgba(168,85,247,.2);animation-direction:reverse;animation-duration:14s}
+.orb-ring-3{width:56%;height:56%;border-color:rgba(124,58,237,.15);animation-duration:18s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb-core{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#a855f7);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 22px var(--accent-glow);transition:box-shadow .3s;
+}
+.orb-core svg{width:18px;height:18px;stroke:white;stroke-width:2;fill:none}
+.orb-label{font-size:12px;color:var(--text3);letter-spacing:.06em}
+.orb-hints{display:flex;flex-direction:column;gap:6px;max-width:320px;width:100%}
+.orb-hint-row{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:7px;font-size:11.5px;color:var(--text2);
+}
+.hint-tag{
+  font-size:10px;font-weight:600;padding:2px 7px;
+  background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);
+  border-radius:4px;color:var(--accent);flex-shrink:0;white-space:nowrap;
+}
+
+/* Messages */
+#messages-list{display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:9px;max-width:800px}
+.msg.user{flex-direction:row-reverse;margin-left:auto}
+.msg-avatar{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;
+}
+.msg.user  .msg-avatar{background:linear-gradient(135deg,var(--accent),#a855f7);color:white}
+.msg.assistant .msg-avatar{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.msg-body{display:flex;flex-direction:column;gap:4px;max-width:660px}
+.msg-meta{display:flex;gap:5px;font-size:10px;color:var(--text3)}
+.meta-chip{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600}
+.meta-chip.agent{background:rgba(124,58,237,.15);color:var(--accent)}
+.meta-chip.model{background:rgba(34,197,94,.1);color:var(--green)}
+.msg-bubble{
+  padding:10px 13px;border-radius:10px;line-height:1.65;font-size:13.5px;
+  word-break:break-word;
+}
+.msg.user .msg-bubble{
+  background:rgba(124,58,237,.18);border:1px solid rgba(124,58,237,.28);
+  color:var(--text);border-radius:10px 10px 3px 10px;
+}
+.msg.assistant .msg-bubble{
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);border-radius:10px 10px 10px 3px;
+}
+.msg-bubble pre{
+  background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:7px;
+  padding:10px 12px;overflow-x:auto;margin:7px 0;font-size:12px;font-family:var(--mono);
+  line-height:1.55;
+}
+.msg-bubble code{
+  font-family:var(--mono);font-size:12px;
+  background:rgba(124,58,237,.12);padding:1px 5px;border-radius:4px;
+}
+.msg-bubble pre code{background:none;padding:0}
+.typing-bubble{display:flex;gap:4px;align-items:center;padding:2px 0}
+.typing-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--text3);
+  animation:tdot 1.4s infinite;
+}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.error-bubble{border-color:rgba(239,68,68,.3)!important;color:var(--red)!important}
+
+/* Input dock */
+.input-dock{
+  padding:10px 14px;border-top:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;
+}
+.input-row{display:flex;align-items:flex-end;gap:7px}
+.msg-input{
+  flex:1;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:9px 13px;color:var(--text);
+  font-size:13.5px;font-family:var(--font);outline:none;resize:none;
+  max-height:120px;overflow-y:auto;line-height:1.5;transition:border-color .15s;
+}
+.msg-input:focus{border-color:rgba(124,58,237,.45)}
+.msg-input::placeholder{color:var(--text3)}
+.mic-btn,.send-btn{
+  width:34px;height:34px;border-radius:9px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;
+}
+.mic-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.mic-btn:hover{border-color:rgba(124,58,237,.5);color:var(--accent)}
+.mic-btn.recording{background:var(--red);border-color:var(--red);color:white;animation:pulse-rec 1s infinite}
+@keyframes pulse-rec{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+.send-btn{background:var(--accent);color:white}
+.send-btn:hover{background:var(--accent2)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.send-btn svg,.mic-btn svg{width:15px;height:15px;stroke-width:2}
+.input-footer{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;color:var(--text3)}
+.input-agent{color:var(--accent);font-weight:600}
+
+/* ── Search View ───────────────────────────────────────────────── */
+.search-wrap{display:flex;flex-direction:column;overflow:hidden;flex:1}
+.search-header{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;
+}
+.search-header h3{font-size:14px;font-weight:600;margin-bottom:10px}
+.search-bar{
+  display:flex;gap:8px;align-items:center;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;padding:0 12px;height:38px;
+  transition:border-color .15s;
+}
+.search-bar:focus-within{border-color:rgba(124,58,237,.4)}
+.search-bar svg{width:14px;height:14px;color:var(--text3);flex-shrink:0;stroke-width:2}
+.search-bar input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-size:13.5px;font-family:var(--font);
+}
+.search-bar input::placeholder{color:var(--text3)}
+.search-go{
+  padding:0 14px;height:28px;border-radius:6px;border:none;
+  background:var(--accent);color:white;font-size:12px;font-weight:600;
+  font-family:var(--font);cursor:pointer;flex-shrink:0;transition:background .15s;
+}
+.search-go:hover{background:var(--accent2)}
+.search-body{flex:1;overflow-y:auto;padding:16px 20px}
+.search-body::-webkit-scrollbar{width:4px}
+.search-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.search-loading{color:var(--text3);font-size:13px;text-align:center;padding:40px}
+.search-meta{font-size:12px;color:var(--text3);margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.search-meta strong{color:var(--text2)}
+.search-result{
+  border:1px solid var(--border);border-radius:9px;
+  margin-bottom:10px;background:var(--surface2);transition:all .15s;overflow:hidden;
+}
+.search-result:hover{border-color:var(--border2)}
+.search-result.expanded{border-color:var(--accent);background:rgba(124,58,237,.06)}
+.sr-main{padding:14px;cursor:pointer}
+.sr-title{font-size:14px;font-weight:600;color:#818cf8;margin-bottom:3px;line-height:1.4}
+.sr-domain{font-size:11px;color:var(--text3);margin-bottom:6px}
+.sr-snippet{font-size:12px;color:var(--text2);line-height:1.5}
+.sr-preview{padding:0 14px 14px;border-top:1px solid var(--border)}
+.sr-preview-url{font-size:11px;color:var(--text3);margin:10px 0 8px;word-break:break-all}
+.sr-preview-body{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:12px}
+.sr-actions{display:flex;gap:8px}
+.sr-open-btn{padding:6px 14px;border-radius:6px;border:none;background:var(--accent);color:white;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.sr-open-btn:hover{background:var(--accent2)}
+.sr-copy-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s}
+.sr-copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── Email View ────────────────────────────────────────────────── */
+.email-wrap{display:flex;flex-direction:column;overflow:hidden;flex:1}
+.email-header{
+  padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.email-header svg{width:17px;height:17px;stroke:var(--accent);stroke-width:2;fill:none}
+.email-header h3{font-size:14px;font-weight:600;flex:1}
+.email-from{font-size:11px;color:var(--text3)}
+.email-body{flex:1;overflow-y:auto;padding:16px 20px}
+.email-body::-webkit-scrollbar{width:4px}
+.email-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.email-form{display:flex;flex-direction:column;gap:0;max-width:680px}
+.ef-row{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding:9px 0}
+.ef-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.ef-input{background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:var(--font)}
+.ef-input::placeholder{color:var(--text3)}
+.ef-body{
+  background:var(--surface2);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);font-size:13px;font-family:var(--font);
+  padding:11px 13px;resize:vertical;min-height:200px;outline:none;
+  line-height:1.6;transition:border-color .15s;margin-top:12px;
+}
+.ef-body:focus{border-color:rgba(124,58,237,.4)}
+.attach-zone{
+  border:2px dashed var(--border);border-radius:9px;padding:14px;
+  text-align:center;cursor:pointer;font-size:12px;color:var(--text3);
+  transition:all .2s;margin-top:12px;
+}
+.attach-zone:hover{border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.04);color:var(--text2)}
+.attach-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.attach-chip{
+  display:flex;align-items:center;gap:5px;padding:3px 9px;
+  background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.25);
+  border-radius:5px;font-size:11.5px;color:var(--accent);
+}
+.attach-chip button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;line-height:1;padding:0}
+.attach-chip button:hover{color:var(--red)}
+.email-actions{display:flex;gap:8px;margin-top:16px;align-items:center}
+.email-send{
+  padding:9px 20px;border-radius:8px;border:none;background:var(--accent);
+  color:white;font-size:13px;font-weight:600;font-family:var(--font);
+  cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .15s;
+}
+.email-send:hover{background:var(--accent2)}
+.email-send:disabled{opacity:.5;cursor:not-allowed}
+.email-send svg{width:13px;height:13px;stroke-width:2}
+.email-clear{
+  padding:9px 16px;border-radius:8px;background:var(--surface2);
+  border:1px solid var(--border);color:var(--text2);font-size:13px;
+  font-family:var(--font);cursor:pointer;transition:all .15s;
+}
+.email-clear:hover{border-color:var(--border2);color:var(--text)}
+.email-status{display:none;margin-top:8px;padding:9px 11px;border-radius:7px;font-size:12px}
+.email-status.info{display:block;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);color:#a5b4fc}
+.email-status.success{display:block;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+.email-status.error{display:block;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+
+/* ── YouTube View ──────────────────────────────────────────────── */
+.yt-wrap{display:flex;flex-direction:column;overflow:hidden;flex:1}
+.yt-header{padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.yt-search-row{display:flex;gap:8px;align-items:center}
+.yt-input{
+  flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:9px;
+  padding:8px 13px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;
+  transition:border-color .15s;
+}
+.yt-input:focus{border-color:rgba(239,68,68,.4)}
+.yt-btn{
+  padding:8px 18px;border-radius:9px;border:none;background:#ef4444;
+  color:white;font-size:13px;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:background .15s;white-space:nowrap;
+}
+.yt-btn:hover{background:#dc2626}
+.yt-btn:disabled{opacity:.5;cursor:not-allowed}
+.yt-body{flex:1;overflow-y:auto;padding:16px 20px}
+.yt-body::-webkit-scrollbar{width:4px}
+.yt-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.yt-now{
+  display:none;align-items:center;gap:10px;padding:10px 13px;
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);
+  border-radius:9px;margin-bottom:14px;
+}
+.yt-now.show{display:flex}
+.yt-now-dot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex-shrink:0;animation:pulse-red 1.5s infinite}
+@keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.4}}
+.yt-now-text{font-size:12px;color:var(--text2)}.yt-now-title{font-weight:600;color:var(--text)}
+.yt-player{
+  border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/9;
+  display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  border:1px solid var(--border);
+}
+.yt-placeholder{text-align:center;color:var(--text3);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.yt-play-circle{width:48px;height:48px;border-radius:50%;background:rgba(239,68,68,.2);display:flex;align-items:center;justify-content:center}
+.yt-results{display:flex;flex-direction:column;gap:9px}
+.yt-result{
+  display:flex;gap:11px;padding:11px;border:1px solid var(--border);
+  border-radius:9px;background:var(--surface2);cursor:pointer;transition:all .15s;
+}
+.yt-result:hover{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.04)}
+.yt-thumb{
+  width:110px;height:62px;border-radius:7px;flex-shrink:0;
+  background:var(--surface3);display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.yt-thumb img{width:100%;height:100%;object-fit:cover}
+.yt-info{flex:1;overflow:hidden}
+.yt-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.yt-channel{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* ── Code Studio ───────────────────────────────────────────────── */
+.code-wrap{display:flex;flex-direction:column;overflow:hidden;flex:1}
+.code-tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.code-tab{
+  padding:7px 14px;border-radius:7px 7px 0 0;border:1px solid transparent;
+  background:rgba(255,255,255,.04);color:var(--text2);font-size:12px;font-weight:500;
+  font-family:var(--font);cursor:pointer;transition:all .15s;
+}
+.code-tab.active{background:var(--surface2);color:var(--text);border-color:var(--border);border-bottom-color:var(--surface2)}
+.code-panels{flex:1;overflow:hidden}
+.code-panel{display:none;overflow-y:auto;padding:18px 20px;height:100%}
+.code-panel.active{display:block}
+.review-drop-zone{
+  border:1.5px dashed var(--border2);border-radius:9px;padding:16px 14px;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+  transition:border-color .15s,background .15s;
+}
+.review-drop-zone:hover,.review-drop-zone.drag-over{
+  border-color:var(--accent);background:rgba(124,58,237,.07);
+}
+.review-drop-zone svg{width:28px;height:28px;stroke:var(--text3)}
+.review-drop-zone:hover svg,.review-drop-zone.drag-over svg{stroke:var(--accent)}
+.review-drop-label{font-size:13px;font-weight:500;color:var(--text2)}
+.code-panel::-webkit-scrollbar{width:4px}
+.code-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.form-grid{display:flex;flex-direction:column;gap:13px;max-width:680px}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.f-input,.f-select,.f-textarea{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:13px;font-family:var(--font);padding:8px 11px;outline:none;transition:border-color .15s;
+}
+.f-textarea{resize:vertical;min-height:80px;line-height:1.55}
+.f-input:focus,.f-select:focus,.f-textarea:focus{border-color:rgba(124,58,237,.4)}
+.f-select option{background:#1a1a2e}
+.code-run-btn{
+  padding:9px 20px;border-radius:8px;border:none;background:var(--accent);
+  color:white;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;
+  width:fit-content;display:flex;align-items:center;gap:7px;transition:background .15s;
+}
+.code-run-btn:hover{background:var(--accent2)}
+.code-run-btn:disabled{opacity:.5;cursor:not-allowed}
+.code-pipeline-btn{
+  margin-top:12px;padding:8px 18px;border-radius:8px;border:none;
+  background:rgba(34,197,94,.15);color:#22c55e;font-size:12px;font-weight:600;
+  font-family:var(--font);cursor:pointer;transition:all .15s;display:inline-block;margin-right:8px;
+}
+.code-pipeline-btn:hover{background:rgba(34,197,94,.25)}
+.code-pipeline-btn.secondary{background:rgba(124,58,237,.15);color:var(--accent);}
+.code-pipeline-btn.secondary:hover{background:rgba(124,58,237,.25)}
+.code-result{
+  margin-top:16px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;padding:14px;display:none;
+}
+.code-result.show{display:block}
+.code-result pre{font-size:12px;line-height:1.65;color:var(--text2);white-space:pre-wrap;word-break:break-word;font-family:var(--mono)}
+
+/* ── Settings View ─────────────────────────────────────────────── */
+.settings-wrap{overflow-y:auto;padding:20px;flex:1}
+.settings-wrap::-webkit-scrollbar{width:4px}
+.settings-wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.settings-section{margin-bottom:24px}
+.settings-section h3{font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.06em}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.settings-row:last-child{border-bottom:none}
+.s-key{font-size:13px;font-weight:500;color:var(--text)}
+.s-desc{font-size:11px;color:var(--text3);margin-top:2px}
+.toggle{position:relative;width:38px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:#374151;border-radius:10px;cursor:pointer;transition:background .2s}
+.toggle-thumb{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .2s;pointer-events:none}
+.toggle input:checked + .toggle-track{background:var(--accent)}
+.toggle input:checked ~ .toggle-thumb{transform:translateX(18px)}
+.prov-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:10px}
+.prov-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.prov-name{font-size:13px;font-weight:600;flex:1}
+.prov-status{font-size:10px;font-weight:600;padding:2px 7px;border-radius:8px}
+.prov-status.ok{background:rgba(34,197,94,.12);color:var(--green)}
+.prov-status.no{background:rgba(255,255,255,.06);color:var(--text3)}
+.prov-row{display:flex;gap:7px}
+.key-input{
+  flex:1;background:var(--surface);border:1px solid var(--border);border-radius:7px;
+  padding:7px 11px;color:var(--text);font-size:11.5px;font-family:var(--mono);outline:none;transition:border-color .15s;
+}
+.key-input:focus{border-color:rgba(124,58,237,.4)}
+.key-save{
+  padding:7px 13px;border-radius:7px;border:none;background:var(--accent);
+  color:white;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;
+}
+
+/* ── Terminal ──────────────────────────────────────────────────── */
+.terminal{
+  width:0;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;transition:width .2s ease;overflow:hidden;
+}
+.terminal.open{width:300px}
+.term-top{
+  display:flex;align-items:center;padding:9px 11px;border-bottom:1px solid var(--border);
+  gap:6px;flex-shrink:0;
+}
+.term-dots{display:flex;gap:4px}
+.t-dot{width:10px;height:10px;border-radius:50%}
+.t-dot.r{background:#ff5f57}.t-dot.y{background:#febc2e}.t-dot.g{background:#28c840}
+.term-title{flex:1;font-size:11px;font-family:var(--mono);color:var(--text3);text-align:center}
+.term-clear{background:none;border:none;color:var(--text3);cursor:pointer;font-size:11px;padding:2px 6px;border-radius:4px;font-family:var(--font)}
+.term-clear:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.term-body{flex:1;overflow-y:auto;padding:7px;font-family:var(--mono);font-size:10.5px;line-height:1.65}
+.term-body::-webkit-scrollbar{width:3px}
+.term-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.term-line{margin-bottom:1px;word-break:break-all}
+.tl-ts{color:#374151}
+.tl-src{font-weight:600;margin:0 4px}
+.tl-msg{color:var(--text2)}
+.src-system,.src-term{color:var(--text3)}
+.src-llm,.src-router{color:#818cf8}
+.src-hermes,.src-browser{color:#fbbf24}
+.src-agent,.src-think{color:#c084fc}
+.src-done{color:var(--green)}
+.src-error{color:var(--red)}
+.src-voice,.src-tts,.src-stt{color:#22d3ee}
+.src-search{color:#34d399}
+.src-syncos,.src-awa{color:#a78bfa}
+.src-user{color:#e5e7eb}
+.src-info{color:var(--text3)}
+.src-executor{color:#fb923c}
+/* message-level type colours (override .tl-msg) */
+.tl-done  {color:var(--green)!important}
+.tl-error {color:var(--red)!important}
+.tl-code  {color:#c084fc!important;white-space:pre;font-size:10px}
+.tl-output{color:#94a3b8!important}
+.tl-info  {color:var(--text2)}
+
+/* ── TTS Toggle Button ─────────────────────────────────────────── */
+.tts-toggle-btn{opacity:.55;transition:opacity .15s,background .15s}
+.tts-toggle-btn.tts-on{opacity:1;color:#22c55e!important;border-color:rgba(34,197,94,.4)!important}
+
+/* ── Documents View ────────────────────────────────────────────── */
+.doc-wrap{display:flex;flex-direction:column;overflow:hidden;flex:1}
+.doc-header{
+  padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.doc-header svg{width:17px;height:17px;stroke:var(--accent);flex-shrink:0}
+.doc-header h3{font-size:14px;font-weight:600}
+.doc-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.doc-body::-webkit-scrollbar{width:4px}
+.doc-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08)}
+.doc-upload-area{display:flex;flex-direction:column;gap:14px;max-width:700px}
+.doc-drop-zone{
+  border:2px dashed var(--border2);border-radius:12px;padding:32px 20px;
+  text-align:center;cursor:pointer;transition:all .2s;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  background:rgba(255,255,255,.02);
+}
+.doc-drop-zone:hover,.doc-drop-zone.drag-over{
+  border-color:rgba(124,58,237,.6);background:rgba(124,58,237,.06);
+}
+.doc-drop-zone svg{width:38px;height:38px;stroke:var(--text3);stroke-width:1.5}
+.doc-drop-zone.drag-over svg{stroke:var(--accent)}
+.doc-drop-label{font-size:13.5px;font-weight:500;color:var(--text2)}
+.doc-drop-hint{font-size:11px;color:var(--text3)}
+.doc-file-chosen{display:flex;align-items:center;gap:12px;justify-content:center;color:var(--text)}
+.doc-file-chosen svg{width:28px;height:28px;stroke:var(--accent)}
+.doc-file-chosen span{font-size:14px;font-weight:600}
+.doc-file-chosen small{font-size:11px;color:var(--text3)}
+.doc-controls{display:flex;flex-direction:column;gap:12px}
+.doc-ctrl-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.doc-result-area{
+  max-width:700px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:14px;display:none;
+}
+.doc-result-area.show{display:block}
+.doc-result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+.doc-meta{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.doc-result-actions{display:flex;gap:8px;flex-shrink:0}
+.doc-output{font-size:13px;color:var(--text2);line-height:1.7;white-space:pre-wrap;word-break:break-word;font-family:var(--font)}
+
+/* ── SYNCOS Bar ────────────────────────────────────────────────── */
+#syncos-bar{
+  position:fixed;bottom:14px;left:calc(var(--sidebar-w) + 12px);z-index:9990;
+  display:flex;align-items:center;gap:7px;padding:5px 13px 5px 9px;
+  background:rgba(9,9,15,.93);border:1px solid var(--border);
+  border-radius:100px;font-size:11px;font-weight:600;color:var(--text3);
+  backdrop-filter:blur(10px);cursor:pointer;user-select:none;transition:all .2s;
+}
+#syncos-bar:hover{border-color:var(--border2);color:var(--text2)}
+#syncos-bar.passive{color:var(--accent);border-color:rgba(124,58,237,.4)}
+#syncos-bar.active,#syncos-bar.listening{color:var(--green);border-color:rgba(34,197,94,.4)}
+#syncos-bar.error{color:var(--red);border-color:rgba(239,68,68,.4)}
+.sc-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+#syncos-bar.passive .sc-dot,#syncos-bar.listening .sc-dot{animation:sc-pulse 2s infinite}
+@keyframes sc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── Toast ─────────────────────────────────────────────────────── */
+#toast-container{position:fixed;bottom:18px;right:18px;z-index:99999;display:flex;flex-direction:column;gap:7px}
+.toast{
+  padding:9px 14px;border-radius:9px;font-size:13px;font-weight:500;
+  max-width:320px;backdrop-filter:blur(10px);
+  animation:toast-in .18s ease;box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+@keyframes toast-in{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+.toast.success{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+.toast.error  {background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+.toast.info   {background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.3);color:#c4b5fd}
+.toast.warn   {background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.3);color:var(--yellow)}
+
+/* ── Code Executor Card ─────────────────────────────────────────── */
+.exec-card{
+  background:rgba(15,15,26,.7);border:1px solid var(--border);
+  border-radius:12px;padding:14px 16px;margin-top:8px;
+  display:flex;flex-direction:column;gap:8px;max-width:480px;
+}
+.exec-header{display:flex;align-items:center;gap:9px}
+.exec-icon{font-size:17px;flex-shrink:0;transition:color .2s}
+.exec-icon.exec-ok{color:var(--green)}
+.exec-icon.exec-err{color:var(--red)}
+.exec-title{font-size:13.5px;font-weight:600;color:var(--text1)}
+.exec-status{font-size:12px;color:var(--text3);padding-left:26px}
+.exec-ok-text{font-size:12px;color:var(--green);padding-left:26px}
+.exec-err-text{font-size:12px;color:var(--red);padding-left:26px;white-space:pre-wrap;word-break:break-word}
+.exec-pkg{
+  font-size:11px;color:var(--text3);padding:5px 10px;
+  background:rgba(124,58,237,.08);border-radius:6px;
+  font-family:var(--mono);
+}
+.exec-file{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 10px;background:rgba(255,255,255,.04);
+  border-radius:8px;border:1px solid var(--border);
+}
+.exec-fname{
+  flex:1;font-size:12px;font-family:var(--mono);
+  color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.exec-open-btn{
+  flex-shrink:0;padding:3px 10px;font-size:11.5px;font-weight:600;
+  border:1px solid rgba(124,58,237,.5);border-radius:6px;
+  background:rgba(124,58,237,.12);color:#c4b5fd;cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.exec-open-btn:hover{background:rgba(124,58,237,.25);border-color:rgba(124,58,237,.8)}
+
+/* ── Voice Chat ─────────────────────────────────────────────────── */
+.vc-wrap{
+  display:flex;flex-direction:column;height:100%;overflow:hidden;
+  background:var(--bg);
+}
+.vc-header{
+  display:flex;align-items:center;gap:10px;padding:12px 18px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.vc-header-title{font-size:14px;font-weight:700;color:var(--text);flex:1}
+.vc-header select{
+  height:28px;padding:0 8px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:7px;color:var(--text);
+  font-size:11.5px;font-family:var(--font);cursor:pointer;outline:none;
+}
+.vc-header select:focus{border-color:rgba(124,58,237,.5)}
+.vc-header label{font-size:11px;color:var(--text3);margin-right:2px}
+
+.vc-body{
+  display:flex;flex-direction:column;align-items:center;
+  flex:1;overflow:hidden;padding:24px 18px 12px;gap:18px;
+}
+
+/* Orb area */
+.vc-orb-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:14px;flex-shrink:0;
+}
+#vc-orb{display:block;border-radius:50%}
+.vc-status{
+  font-size:13px;font-weight:500;color:var(--text2);
+  letter-spacing:.02em;min-height:20px;text-align:center;
+}
+[data-state="listening"] .vc-status{color:#22c55e}
+[data-state="thinking"]  .vc-status{color:#f59e0b}
+[data-state="speaking"]  .vc-status{color:#38bdf8}
+
+/* Transcript */
+.vc-transcript{
+  flex:1;width:100%;max-width:680px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:10px;
+  padding:4px 2px 4px 2px;
+}
+.vc-transcript::-webkit-scrollbar{width:4px}
+.vc-transcript::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px}
+
+.vc-bubble{
+  max-width:78%;padding:10px 14px;border-radius:14px;
+  font-size:13px;line-height:1.6;word-break:break-word;
+}
+.vc-user{
+  align-self:flex-end;
+  background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.35);
+  color:var(--text);border-bottom-right-radius:4px;
+}
+.vc-ai{
+  align-self:flex-start;
+  background:var(--surface2);border:1px solid var(--border2);
+  color:var(--text);border-bottom-left-radius:4px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.vc-bubble-label{
+  font-size:10px;font-weight:700;color:var(--accent);
+  letter-spacing:.08em;text-transform:uppercase;
+}
+.vc-bubble-text{display:block}
+
+/* Controls */
+.vc-controls{
+  flex-shrink:0;display:flex;align-items:center;gap:10px;
+  padding:10px 0 4px;
+}
+.vc-start-btn{
+  padding:0 32px;height:42px;border-radius:22px;border:none;
+  background:linear-gradient(135deg,var(--accent),#a855f7);
+  color:#fff;font-size:14px;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:all .2s;letter-spacing:.02em;
+  box-shadow:0 0 18px rgba(124,58,237,.45);
+}
+.vc-start-btn:hover{transform:translateY(-1px);box-shadow:0 0 28px rgba(124,58,237,.6)}
+.vc-start-btn.vc-btn-stop{
+  background:linear-gradient(135deg,#dc2626,#ef4444);
+  box-shadow:0 0 18px rgba(239,68,68,.4);
+}
+.vc-start-btn.vc-btn-stop:hover{box-shadow:0 0 28px rgba(239,68,68,.55)}
+.vc-clear-btn{
+  padding:0 16px;height:36px;border-radius:10px;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text3);font-size:12px;font-weight:500;font-family:var(--font);
+  cursor:pointer;transition:all .15s;
+}
+.vc-clear-btn:hover{background:var(--surface3);color:var(--text)}
+
+/* ── Browser Control Panel ──────────────────────────────────────────────── */
+.bc-wrap{display:flex;flex-direction:column;flex:1;overflow-y:auto;padding:16px 20px;gap:14px}
+.bc-header{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.bc-title{font-size:16px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+.bc-title svg{width:18px;height:18px;stroke:var(--accent)}
+.bc-subtitle{font-size:11px;color:var(--text3);margin-top:2px}
+.bc-status-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.bc-status-msg{flex:1;color:var(--text2)}
+.bc-status-ok{color:var(--green)}
+.bc-status-error{color:var(--red)}
+.bc-status-info{color:var(--text2)}
+.bc-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.bc-section-head{padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.bc-section-head svg{width:13px;height:13px;stroke:var(--accent)}
+.bc-section-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.bc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.bc-qbtn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:12px 8px;border-radius:9px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);
+  font-size:11.5px;font-weight:500;transition:all .15s;text-align:center;min-height:60px;
+}
+.bc-qbtn svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;flex-shrink:0}
+.bc-qbtn:hover{background:var(--surface3);border-color:var(--border2);color:var(--text)}
+.bc-qbtn:active{transform:scale(.97)}
+.bc-qbtn.red:hover{border-color:rgba(239,68,68,.5);color:var(--red)}
+.bc-qbtn.green:hover{border-color:rgba(34,197,94,.4);color:var(--green)}
+.bc-qbtn.blue:hover{border-color:rgba(96,165,250,.4);color:#60a5fa}
+.bc-qbtn.purple:hover{border-color:rgba(124,58,237,.5);color:var(--accent)}
+.bc-qbtn.orange:hover{border-color:rgba(251,146,60,.4);color:#fb923c}
+.bc-tab-list{display:flex;flex-direction:column;gap:4px;min-height:36px}
+.bc-tab-row{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface2);border-radius:7px;border:1px solid var(--border);font-size:12px}
+.bc-tab-index{width:18px;color:var(--text3);font-family:var(--mono);font-size:11px;flex-shrink:0}
+.bc-tab-title{flex:1;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-tab-url{font-size:10px;color:var(--text3);font-family:var(--mono);flex-shrink:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-tab-close{background:none;border:none;color:var(--text3);cursor:pointer;padding:2px 5px;border-radius:4px;font-size:11px;transition:color .1s,background .1s;flex-shrink:0}
+.bc-tab-close:hover{background:rgba(239,68,68,.15);color:var(--red)}
+.bc-empty{color:var(--text3);font-size:12px;padding:8px 2px;text-align:center}
+.bc-row{display:flex;gap:8px;align-items:center}
+.bc-input{
+  flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;
+  color:var(--text);padding:7px 11px;font-size:12.5px;font-family:var(--font);outline:none;
+  transition:border-color .15s;
+}
+.bc-input:focus{border-color:rgba(124,58,237,.45)}
+.bc-input::placeholder{color:var(--text3)}
+.bc-textarea{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;
+  color:var(--text);padding:8px 11px;font-size:12px;font-family:var(--mono);outline:none;
+  resize:vertical;min-height:70px;transition:border-color .15s;
+}
+.bc-textarea:focus{border-color:rgba(124,58,237,.45)}
+.bc-run-btn{
+  height:32px;padding:0 14px;border-radius:7px;border:none;
+  background:var(--accent);color:#fff;font-size:12px;font-weight:600;
+  font-family:var(--font);cursor:pointer;flex-shrink:0;transition:all .15s;
+}
+.bc-run-btn:hover{background:var(--accent2)}
+.bc-run-btn:disabled{opacity:.5;cursor:default}
+.bc-run-btn.ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.bc-run-btn.ghost:hover{background:var(--surface3);color:var(--text)}
+.bc-label{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.bc-vol-row{display:flex;align-items:center;gap:10px}
+.bc-vol-slider{flex:1;accent-color:var(--accent)}
+.bc-vol-lbl{font-size:12px;font-family:var(--mono);color:var(--text2);width:36px;text-align:right}
+.bc-wa-panel,.bc-result-wrap{display:none;margin-top:8px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.bc-result-title{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.bc-result-pre{background:rgba(0,0,0,.3);border-radius:6px;padding:10px 12px;font-size:11.5px;font-family:var(--mono);color:var(--text2);white-space:pre-wrap;word-break:break-all;max-height:220px;overflow-y:auto}
+.bc-screenshot-list{display:flex;flex-direction:column;gap:4px;min-height:28px}
+.bc-screenshot-row{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--surface2);border-radius:6px;border:1px solid var(--border);font-size:11.5px;color:var(--text2)}
+.bc-ss-name{flex:1;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-ss-path{font-size:10px;color:var(--text3);font-family:var(--mono);flex-shrink:0;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-hex">
+        <svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>
+      </div>
+      <div>
+        <div class="logo-wordmark">SYNCOS</div>
+        <div class="logo-sub">AI OPERATING SYSTEM</div>
+      </div>
+    </div>
+
+    <div class="address-wrap">
+      <div class="address-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </div>
+      <input class="address-input" id="address-input"
+        placeholder='Type to search, or say "Hey NOVA" to speak...'
+        autocomplete="off" spellcheck="false"/>
+    </div>
+
+    <div class="topbar-right">
+      <div class="model-badge" id="model-badge">
+        <div class="model-badge-dot" id="model-badge-dot"></div>
+        <span class="model-badge-name" id="model-badge-name">Loading...</span>
+        <span class="model-badge-arrow">▾</span>
+        <div class="model-dropdown" id="model-dropdown"></div>
+      </div>
+      <button class="tb-btn ghost tts-toggle-btn" id="tts-quick-btn" title="Toggle AI voice reading" onclick="
+        const on = !window.Voice?.getTTSEnabled();
+        window.Voice?.setTTSEnabled(on);
+        this.classList.toggle('tts-on', on);
+        this.title = on ? 'Voice ON — click to mute' : 'Voice OFF — click to enable';
+        window.Toast?.show(on ? 'AI voice enabled' : 'AI voice muted', 'info');
+      ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Voice
+      </button>
+      <button class="tb-btn ghost" id="terminal-toggle-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        Terminal
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <button class="nav-btn active" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </button>
+        <button class="nav-btn" data-view="voicechat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Voice Chat
+        </button>
+        <button class="nav-btn" data-view="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Web Search
+        </button>
+        <div class="nav-section">Actions</div>
+        <button class="nav-btn" data-view="email">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Email
+        </button>
+        <button class="nav-btn" data-view="youtube">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg>
+          YouTube
+        </button>
+        <div class="nav-section">Tools</div>
+        <button class="nav-btn" data-view="documents">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Documents
+        </button>
+        <button class="nav-btn" data-view="browser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Browser
+        </button>
+        <div class="nav-section">Developer</div>
+        <button class="nav-btn" data-view="code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Code Studio
+        </button>
+        <div class="nav-section">System</div>
+        <button class="nav-btn" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-status">
+        <div class="status-row">
+          <span class="status-dot" id="ollama-dot"></span>
+          <span class="status-label">Ollama</span>
+          <span class="status-val" id="ollama-val">checking</span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot" id="cloud-dot"></span>
+          <span class="status-label">Cloud</span>
+          <span class="status-val" id="cloud-val">none</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+      <!-- CHAT -->
+      <div class="view active" id="view-chat">
+        <div class="chat-container">
+          <div class="chat-toolbar">
+            <span class="toolbar-label">Mode</span>
+            <select class="ctrl-select" id="mode-select">
+              <option value="auto">Auto Detect</option>
+              <option value="general">General</option>
+              <option value="coding">Coding</option>
+            </select>
+            <span class="toolbar-label">Provider</span>
+            <select class="ctrl-select" id="provider-select">
+              <option value="auto">Auto</option>
+              <option value="local">Local (Ollama)</option>
+              <option value="groq">Groq</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="openai">OpenAI</option>
+            </select>
+            <span class="toolbar-label">Model</span>
+            <select class="ctrl-select" id="model-select">
+              <option value="">Auto</option>
+            </select>
+            <button class="refresh-btn" id="refresh-models-btn" title="Refresh models">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+
+          <div class="messages-area" id="messages-area">
+            <div class="orb-wrap" id="orb-wrap">
+              <div class="orb">
+                <div class="orb-ring orb-ring-1"></div>
+                <div class="orb-ring orb-ring-2"></div>
+                <div class="orb-ring orb-ring-3"></div>
+                <div class="orb-core" id="orb-core">
+                  <svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>
+                </div>
+              </div>
+              <div class="orb-label" id="orb-label">SYNCOS Ready</div>
+              <div class="orb-hints">
+                <div class="orb-hint-row"><span class="hint-tag">Say</span>"Hey NOVA" to activate voice</div>
+                <div class="orb-hint-row"><span class="hint-tag">Try</span>"Send email to..." / "Play music" / "Remind me..."</div>
+                <div class="orb-hint-row"><span class="hint-tag">Type</span>anything below and press Enter</div>
+              </div>
+            </div>
+            <div id="messages-list"></div>
+          </div>
+
+          <div class="input-dock">
+            <div class="input-row">
+              <button class="mic-btn" id="mic-btn" title="Voice input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </button>
+              <textarea class="msg-input" id="msg-input" placeholder="Message SYNCOS..." rows="1"></textarea>
+              <button class="send-btn" id="send-btn" title="Send">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+            <div class="input-footer">
+              <span>Agent: <span class="input-agent" id="agent-label">OpenClaw</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH -->
+      <div class="view" id="view-search">
+        <div class="search-wrap" id="search-module-root">
+          <div class="search-header">
+            <h3>Web Search</h3>
+            <div class="search-bar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input id="search-input" placeholder="Search the web..." autocomplete="off"/>
+              <button class="search-go" id="search-btn">Search</button>
+            </div>
+          </div>
+          <div class="search-body" id="search-results">
+            <div class="search-loading">Type a query above and click Search, or ask SYNCOS in chat.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMAIL -->
+      <div class="view" id="view-email">
+        <div class="email-wrap" id="email-module-root">
+          <div class="email-header">
+            <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <h3>Compose Email</h3>
+            <span class="email-from">From: blackawaoctal@gmail.com</span>
+          </div>
+          <div class="email-body">
+            <div class="email-form">
+              <div class="ef-row"><span class="ef-label">To</span><input class="ef-input" id="email-to" type="email" placeholder="recipient@email.com"/></div>
+              <div class="ef-row"><span class="ef-label">CC</span><input class="ef-input" id="email-cc" type="email" placeholder="optional"/></div>
+              <div class="ef-row"><span class="ef-label">Subject</span><input class="ef-input" id="email-subject" placeholder="Subject line"/></div>
+              <textarea class="ef-body" id="email-body" placeholder="Write your message here..."></textarea>
+              <div class="attach-zone" id="email-attach-zone" onclick="document.getElementById('email-file-inp').click()">
+                Click or drag files to attach
+                <input type="file" id="email-file-inp" multiple style="display:none">
+              </div>
+              <div class="attach-list" id="email-attach-list"></div>
+              <div class="email-status" id="email-status"></div>
+              <div class="email-actions">
+                <button class="email-send" id="email-send-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  Send via Gmail
+                </button>
+                <button class="email-clear" id="email-clear-btn">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- YOUTUBE -->
+      <div class="view" id="view-youtube">
+        <div class="yt-wrap" id="yt-module-root">
+          <div class="yt-header">
+            <div class="yt-search-row">
+              <input class="yt-input" id="yt-input" placeholder="Search YouTube... e.g. Yasas Medagedara songs"/>
+              <button class="yt-btn" id="yt-search-btn">Search &amp; Play</button>
+            </div>
+          </div>
+          <div class="yt-body">
+            <div class="yt-now" id="yt-now">
+              <div class="yt-now-dot"></div>
+              <div class="yt-now-text">Now playing: <span class="yt-now-title" id="yt-now-title"></span></div>
+            </div>
+            <div class="yt-player" id="yt-player">
+              <div class="yt-placeholder">
+                <div class="yt-play-circle">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </div>
+                <div>Search above or tell SYNCOS to play something</div>
+              </div>
+            </div>
+            <div class="yt-results" id="yt-results"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div class="view" id="view-documents">
+        <div class="doc-wrap">
+          <div class="doc-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <h3>Document Summary</h3>
+          </div>
+          <div class="doc-body">
+            <div class="doc-upload-area">
+              <div class="doc-drop-zone" id="doc-drop-zone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div class="doc-drop-label">Drop a file here or click to browse</div>
+                <div class="doc-drop-hint">Supports TXT, PDF, DOCX, MD, CSV, JSON, code files</div>
+                <input type="file" id="doc-file-input" style="display:none"
+                  accept=".txt,.md,.pdf,.doc,.docx,.rtf,.csv,.json,.py,.js,.ts,.html,.css,.xml,.log">
+              </div>
+              <div class="doc-controls">
+                <div class="doc-ctrl-row">
+                  <div>
+                    <div class="f-label">Summary Style</div>
+                    <select class="f-select" id="doc-type">
+                      <option value="comprehensive">Comprehensive</option>
+                      <option value="bullets">Key Points (bullets)</option>
+                      <option value="brief">Brief (2-3 sentences)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="f-label">Provider</div>
+                    <select class="f-select" id="doc-provider">
+                      <option value="local">Local (Ollama)</option>
+                      <option value="groq">Groq</option>
+                      <option value="anthropic">Anthropic</option>
+                    </select>
+                  </div>
+                </div>
+                <button class="code-run-btn" id="doc-summarize-btn" disabled>Summarize</button>
+              </div>
+            </div>
+            <div class="doc-result-area" id="doc-result">
+              <div class="doc-result-header">
+                <span class="doc-meta" id="doc-meta"></span>
+                <div class="doc-result-actions">
+                  <button class="sr-copy-btn" id="doc-copy-btn">Copy</button>
+                  <button class="sr-open-btn" id="doc-save-btn">Download</button>
+                </div>
+              </div>
+              <pre class="doc-output" id="doc-output"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CODE STUDIO -->
+      <div class="view" id="view-code">
+        <div class="code-wrap" id="code-module-root">
+          <div class="code-tabs">
+            <button class="code-tab active" data-tab="architecture">Architecture</button>
+            <button class="code-tab" data-tab="scaffold">Scaffold</button>
+            <button class="code-tab" data-tab="debug">Debug</button>
+            <button class="code-tab" data-tab="review">Review My Code</button>
+          </div>
+          <div class="code-panels">
+            <div class="code-panel active" id="code-tab-architecture">
+              <div class="form-grid">
+                <div class="form-row-2">
+                  <div><div class="f-label">Project Name</div><input class="f-input" id="arch-name" placeholder="e.g. E-commerce Platform"></div>
+                  <div><div class="f-label">Platform</div><select class="f-select" id="arch-platform"><option value="">Select...</option><option>Web Application</option><option>Mobile App</option><option>REST API</option><option>Full Stack</option><option>Microservices</option><option>Desktop App</option></select></div>
+                </div>
+                <div><div class="f-label">Goal</div><textarea class="f-textarea" id="arch-goal" placeholder="What problem does this solve?"></textarea></div>
+                <div><div class="f-label">Tech Stack</div><input class="f-input" id="arch-tech" placeholder="e.g. React, FastAPI, PostgreSQL"></div>
+                <div><div class="f-label">Key Features</div><textarea class="f-textarea" id="arch-features" placeholder="List main features..."></textarea></div>
+                <div class="form-row-2">
+                  <div><div class="f-label">Team Size</div><select class="f-select" id="arch-team"><option value="solo">Solo</option><option value="small">Small (2-5)</option><option value="medium">Medium (5-15)</option></select></div>
+                  <div><div class="f-label">Provider</div><select class="f-select" id="arch-provider"><option value="local">Local</option><option value="groq">Groq</option><option value="anthropic">Anthropic</option></select></div>
+                  <div><div class="f-label">Model <span style="font-size:10px;color:var(--text3)">(optional)</span></div><select class="f-select" id="arch-model"><option value="">Auto</option></select></div>
+                </div>
+                <button class="code-run-btn" id="arch-run-btn">Generate Architecture</button>
+                <div class="code-result" id="arch-result"><pre id="arch-output"></pre></div>
+              </div>
+            </div>
+            <div class="code-panel" id="code-tab-scaffold">
+              <div class="form-grid">
+                <div class="form-row-2">
+                  <div><div class="f-label">Framework</div><input class="f-input" id="scaf-framework" placeholder="e.g. Next.js, FastAPI"></div>
+                  <div><div class="f-label">Language</div><select class="f-select" id="scaf-lang"><option value="typescript">TypeScript</option><option value="javascript">JavaScript</option><option value="python">Python</option><option value="go">Go</option></select></div>
+                </div>
+                <div class="form-row-2">
+                  <div><div class="f-label">Database</div><input class="f-input" id="scaf-db" placeholder="e.g. PostgreSQL"></div>
+                  <div><div class="f-label">Auth</div><select class="f-select" id="scaf-auth"><option value="no">None</option><option value="jwt">JWT</option><option value="oauth">OAuth</option></select></div>
+                </div>
+                <div><div class="f-label">Extras</div><textarea class="f-textarea" id="scaf-extras" placeholder="Docker, CI/CD, testing..."></textarea></div>
+                <div class="form-row-2">
+                  <div><div class="f-label">Provider</div><select class="f-select" id="scaf-provider"><option value="local">Local</option><option value="groq">Groq</option><option value="anthropic">Anthropic</option></select></div>
+                  <div><div class="f-label">Model <span style="font-size:10px;color:var(--text3)">(optional)</span></div><select class="f-select" id="scaf-model"><option value="">Auto</option></select></div>
+                </div>
+                <button class="code-run-btn" id="scaf-run-btn">Generate Project</button>
+                <div class="code-result" id="scaf-result"><pre id="scaf-output"></pre></div>
+              </div>
+            </div>
+            <div class="code-panel" id="code-tab-debug">
+              <div class="form-grid">
+                <div><div class="f-label">Your Code</div><textarea class="f-textarea" id="debug-code" style="min-height:140px;font-family:var(--mono);font-size:12px" placeholder="Paste code here..."></textarea></div>
+                <div><div class="f-label">Issue / Error</div><textarea class="f-textarea" id="debug-issue" placeholder="Describe the problem or paste the error"></textarea></div>
+                <div class="form-row-2">
+                  <div><div class="f-label">Language</div><select class="f-select" id="debug-lang"><option value="auto">Auto-detect</option><option value="python">Python</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="go">Go</option></select></div>
+                  <div><div class="f-label">Provider</div><select class="f-select" id="debug-provider"><option value="local">Local</option><option value="groq">Groq</option><option value="anthropic">Anthropic</option></select></div>
+                  <div><div class="f-label">Model <span style="font-size:10px;color:var(--text3)">(optional)</span></div><select class="f-select" id="debug-model"><option value="">Auto</option></select></div>
+                </div>
+                <button class="code-run-btn" id="debug-run-btn">Analyze &amp; Fix</button>
+                <div class="code-result" id="debug-result"><pre id="debug-output"></pre></div>
+              </div>
+            </div>
+            <div class="code-panel" id="code-tab-review">
+              <div class="form-grid">
+                <div style="background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.2);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--text2)">
+                  Upload your project files or paste code below. Then describe what you want — find bugs, refactor, change design, add features, explain code, etc.
+                </div>
+                <div>
+                  <div class="f-label">Upload Files <span style="font-size:10px;color:var(--text3)">(js, ts, py, go, java, html, css, json...)</span></div>
+                  <div class="review-drop-zone" id="review-drop-zone">
+                    <input type="file" id="review-file-input" multiple accept=".js,.ts,.jsx,.tsx,.py,.go,.java,.c,.cpp,.cs,.rb,.php,.rs,.html,.css,.json,.yaml,.yml,.md,.txt,.env.example,.toml,.sh" style="display:none">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span class="review-drop-label" id="review-drop-label">Drop files here or click to browse</span>
+                    <span style="font-size:11px;color:var(--text3)" id="review-file-count"></span>
+                  </div>
+                </div>
+                <div><div class="f-label">Code / Context <span style="font-size:10px;color:var(--text3)">(paste or auto-filled from files)</span></div><textarea class="f-textarea" id="review-code" style="min-height:160px;font-family:var(--mono);font-size:11.5px" placeholder="Paste your code here, or upload files above..."></textarea></div>
+                <div><div class="f-label">What do you want to do?</div><textarea class="f-textarea" id="review-prompt" placeholder="Examples: Find all bugs and security issues. / Refactor this to use async/await. / Add input validation. / Explain what this code does. / Change the auth system to use JWT."></textarea></div>
+                <div class="form-row-2">
+                  <div><div class="f-label">Provider</div><select class="f-select" id="review-provider"><option value="local">Local</option><option value="anthropic">Anthropic (Claude)</option><option value="groq">Groq</option><option value="openai">OpenAI</option></select></div>
+                  <div><div class="f-label">Model</div><select class="f-select" id="review-model"><option value="">Auto</option></select></div>
+                </div>
+                <button class="code-run-btn" id="review-run-btn">Analyze My Code</button>
+                <div class="code-result" id="review-result"><pre id="review-output" style="white-space:pre-wrap;word-break:break-word"></pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VOICE CHAT -->
+      <div class="view" id="view-voicechat">
+        <div class="vc-wrap">
+
+          <!-- Header: model selectors -->
+          <div class="vc-header">
+            <span class="vc-header-title">Voice Chat</span>
+            <label>Provider</label>
+            <select id="vc-provider">
+              <option value="local">Local (Ollama)</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="groq">Groq</option>
+              <option value="openai">OpenAI</option>
+            </select>
+            <label>Model</label>
+            <select id="vc-model"><option value="">Auto</option></select>
+          </div>
+
+          <!-- Body: orb + transcript -->
+          <div class="vc-body">
+
+            <!-- Animated orb -->
+            <div class="vc-orb-wrap" id="vc-orb-wrap" data-state="idle">
+              <canvas id="vc-orb" width="300" height="300" style="width:240px;height:240px"></canvas>
+              <div class="vc-status" id="vc-status">Ready — click Start to begin</div>
+            </div>
+
+            <!-- Scrollable conversation transcript -->
+            <div class="vc-transcript" id="vc-transcript"></div>
+
+            <!-- Controls -->
+            <div class="vc-controls">
+              <button class="vc-start-btn" id="vc-start-btn">Start Voice Chat</button>
+              <button class="vc-clear-btn" id="vc-clear-btn">Clear</button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="view" id="view-settings">
+        <div class="settings-wrap" id="settings-module-root">
+          <div class="settings-section">
+            <h3>Voice</h3>
+            <div class="settings-row">
+              <div><div class="s-key">Auto-speak responses</div><div class="s-desc">SYNCOS reads AI responses aloud</div></div>
+              <label class="toggle"><input type="checkbox" id="tts-toggle" checked onchange="window.Voice?.setTTSEnabled(this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="settings-row">
+              <div><div class="s-key">Wake word ("Hey NOVA")</div><div class="s-desc">Activate with voice — Chrome or Edge only</div></div>
+              <label class="toggle"><input type="checkbox" id="wake-toggle" checked onchange="window.SyncosWake?.toggle()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>API Keys</h3>
+            <div class="prov-card">
+              <div class="prov-head"><span class="prov-name">Groq (Fast Cloud)</span><span class="prov-status no" id="groq-badge">Not configured</span></div>
+              <div class="prov-row"><input class="key-input" id="groq-key" type="password" placeholder="gsk_..."/><button class="key-save" onclick="window.SettingsModule?.saveKey('groq')">Save</button></div>
+            </div>
+            <div class="prov-card">
+              <div class="prov-head"><span class="prov-name">Anthropic (Claude) — Your Claude Pro API</span><span class="prov-status no" id="anthropic-badge">Not configured</span></div>
+              <div class="prov-row"><input class="key-input" id="anthropic-key" type="password" placeholder="sk-ant-api03-..."/><button class="key-save" onclick="window.SettingsModule?.saveKey('anthropic')">Save</button></div>
+              <div style="font-size:11px;color:var(--text3);margin-top:5px">Get your key at <b style="color:var(--accent)">console.anthropic.com</b> → API Keys. Use claude-sonnet-4-6 or claude-haiku-4-5 in Code Studio for best coding results.</div>
+            </div>
+            <div class="prov-card">
+              <div class="prov-head"><span class="prov-name">OpenAI (GPT)</span><span class="prov-status no" id="openai-badge">Not configured</span></div>
+              <div class="prov-row"><input class="key-input" id="openai-key" type="password" placeholder="sk-..."/><button class="key-save" onclick="window.SettingsModule?.saveKey('openai')">Save</button></div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>Action Permissions</h3>
+            <div id="perm-list"></div>
+          </div>
+          <div class="settings-section">
+            <h3>Recommended Coding Models</h3>
+            <div style="font-size:12px;color:var(--text2);line-height:1.7">
+              <div style="margin-bottom:8px"><b style="color:var(--green)">Local (no API key needed — pull with Ollama):</b></div>
+              <div style="font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.3);border-radius:7px;padding:10px 12px;color:var(--text2);line-height:2">
+                <div><b style="color:#fb923c">qwen2.5-coder:7b</b> — Best overall, low heat ✓ <span style="color:var(--text3)">→ ollama pull qwen2.5-coder:7b</span></div>
+                <div><b style="color:#fb923c">deepseek-coder:6.7b</b> — Strong at debugging <span style="color:var(--text3)">→ ollama pull deepseek-coder:6.7b</span></div>
+                <div><b style="color:#fb923c">codegemma:7b</b> — Google's coding model <span style="color:var(--text3)">→ ollama pull codegemma:7b</span></div>
+                <div><b style="color:var(--text3)">qwen3:14b</b> — Current model (causes heating on M4 Air)</div>
+              </div>
+              <div style="margin-top:10px;margin-bottom:6px"><b style="color:#c084fc">Cloud (add API key above):</b></div>
+              <div style="font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.3);border-radius:7px;padding:10px 12px;color:var(--text2);line-height:2">
+                <div><b style="color:#c084fc">claude-haiku-4-5</b> — Fast, cheap, great for code (Anthropic)</div>
+                <div><b style="color:#c084fc">claude-sonnet-4-6</b> — Best quality for complex code (Anthropic)</div>
+                <div><b style="color:#60a5fa">llama-3.3-70b-versatile</b> — Fast 70B via Groq (free tier)</div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>System Info</h3>
+            <div class="settings-row"><span class="s-key">Name</span><span class="s-desc">SYNCOS AI OS</span></div>
+            <div class="settings-row"><span class="s-key">TTS Engine</span><span class="s-desc">macOS say (offline)</span></div>
+            <div class="settings-row"><span class="s-key">STT Engine</span><span class="s-desc">Browser Web Speech API (Chrome/Edge)</span></div>
+            <div class="settings-row"><span class="s-key">Email</span><span class="s-desc">Gmail browser automation (Playwright)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BROWSER CONTROL -->
+      <div class="view" id="view-browser">
+        <div class="bc-wrap">
+
+          <!-- Header -->
+          <div class="bc-header">
+            <div>
+              <div class="bc-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Browser Control Panel
+              </div>
+              <div class="bc-subtitle">Direct Playwright commands — no AI middleman. Actions execute immediately in Chromium.</div>
+            </div>
+          </div>
+
+          <!-- Status bar -->
+          <div class="bc-status-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="13" height="13" style="flex-shrink:0;stroke:var(--accent)"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+            <span class="bc-status-msg bc-status-info" id="bc-status-msg">Ready</span>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Quick Actions
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-grid">
+                <button class="bc-qbtn purple" id="bc-btn-screenshot">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span class="bc-btn-label">Screenshot</span>
+                </button>
+                <button class="bc-qbtn red" id="bc-btn-stop-music">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  <span class="bc-btn-label">Stop Music</span>
+                </button>
+                <button class="bc-qbtn green" id="bc-btn-resume-music">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <span class="bc-btn-label">Resume Music</span>
+                </button>
+                <button class="bc-qbtn red" id="bc-btn-close-youtube">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                  <span class="bc-btn-label">Close YouTube</span>
+                </button>
+                <button class="bc-qbtn blue" id="bc-btn-whatsapp">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span class="bc-btn-label">WhatsApp</span>
+                </button>
+                <button class="bc-qbtn orange" id="bc-btn-maps">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="bc-btn-label">Open Maps</span>
+                </button>
+                <button class="bc-qbtn" id="bc-btn-wiki">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  <span class="bc-btn-label">Wikipedia</span>
+                </button>
+                <button class="bc-qbtn ghost" id="bc-btn-refresh-tabs" style="border-color:rgba(124,58,237,.3)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span class="bc-btn-label">Refresh Tabs</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Open tabs -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+              Open Tabs
+              <button class="bc-run-btn ghost" style="margin-left:auto;height:24px;font-size:11px;padding:0 10px" id="bc-btn-refresh-tabs2" onclick="window.BrowserControl?.refreshTabs()">Refresh</button>
+            </div>
+            <div class="bc-section-body" style="padding:10px 12px">
+              <div class="bc-tab-list" id="bc-tab-list">
+                <div class="bc-empty">Click "Refresh" to load open tabs</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Open URL -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Open URL
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-row">
+                <input class="bc-input" id="bc-open-url-input" placeholder="https://example.com or example.com" />
+                <button class="bc-run-btn" id="bc-btn-open-url">Open</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screenshot of URL -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Screenshot
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-label">Screenshot a specific URL (leave blank for current page)</div>
+              <div class="bc-row">
+                <input class="bc-input" id="bc-screenshot-url" placeholder="https://... or leave blank for current page" />
+                <button class="bc-run-btn" id="bc-btn-screenshot-url">Capture</button>
+              </div>
+              <div class="bc-label" style="margin-top:6px">Recent screenshots (saved to ~/Desktop/Nova_Screenshots/)</div>
+              <div class="bc-screenshot-list" id="bc-screenshot-list">
+                <div class="bc-empty">No screenshots yet this session</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Volume control -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              Media Volume
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-vol-row">
+                <input type="range" class="bc-vol-slider" id="bc-volume-slider" min="0" max="100" value="70" />
+                <span class="bc-vol-lbl" id="bc-volume-label">70%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- WhatsApp panel -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              Send WhatsApp Message
+            </div>
+            <div class="bc-section-body">
+              <div>
+                <div class="bc-label">Contact name (as it appears in WhatsApp)</div>
+                <input class="bc-input" id="bc-wa-contact" placeholder="Mum, John, +94771234567…" />
+              </div>
+              <div>
+                <div class="bc-label">Message</div>
+                <textarea class="bc-textarea" id="bc-wa-message" placeholder="Type your message…" rows="3"></textarea>
+              </div>
+              <button class="bc-run-btn" id="bc-btn-wa-send">Open WhatsApp &amp; Send</button>
+            </div>
+          </div>
+
+          <!-- Run JavaScript -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Run JavaScript on Page
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-label">JavaScript code to run in the active browser tab</div>
+              <textarea class="bc-textarea" id="bc-js-input" placeholder="document.title&#10;document.querySelectorAll('a').length&#10;window.scrollTo(0, document.body.scrollHeight)" rows="4"></textarea>
+              <button class="bc-run-btn" id="bc-btn-run-js">Execute</button>
+            </div>
+          </div>
+
+          <!-- Custom command -->
+          <div class="bc-section">
+            <div class="bc-section-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Custom Browser Command
+            </div>
+            <div class="bc-section-body">
+              <div class="bc-label">Action name or JSON: {"action":"scrape_links","data":{"url":"…"}}</div>
+              <textarea class="bc-textarea" id="bc-cmd-input" placeholder='Action name, e.g. "get_tabs"&#10;Or full JSON: {"action":"scrape_links","data":{"url":"https://news.ycombinator.com"}}' rows="3"></textarea>
+              <button class="bc-run-btn" id="bc-cmd-run">Run Command</button>
+            </div>
+          </div>
+
+          <!-- Result output -->
+          <div class="bc-result-wrap" id="bc-result-wrap" style="display:none">
+            <div class="bc-result-title" id="bc-result-title">Result</div>
+            <pre class="bc-result-pre" id="bc-result-area"></pre>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Terminal -->
+    <aside class="terminal" id="terminal-panel">
+      <div class="term-top">
+        <div class="term-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+        <div class="term-title">syncos — terminal</div>
+        <button class="term-clear" id="term-clear-btn">clear</button>
+      </div>
+      <div class="term-body" id="term-body"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- SYNCOS bar -->
+<div id="syncos-bar" class="off" onclick="window.SyncosWake?.toggle()">
+  <div class="sc-dot"></div>
+  <span id="syncos-bar-label">Click to enable voice</span>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- Load scripts in order: utilities first, then modules, then core app -->
+<script src="js/api.js"></script>
+<script src="js/terminal.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/modules/email.js"></script>
+<script src="js/modules/youtube.js"></script>
+<script src="js/modules/search.js"></script>
+<script src="js/modules/code_studio.js"></script>
+<script src="js/modules/documents.js"></script>
+<script src="js/modules/settings.js"></script>
+<script src="js/modules/browser_control.js"></script>
+<script src="js/modules/voice_chat.js"></script>
+<script src="js/wake_word.js"></script>
+<script src="js/app.js"></script>
+<script>
+// Sync TTS button state after voice.js initialises
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const btn = document.getElementById('tts-quick-btn');
+    if (btn && window.Voice?.getTTSEnabled()) {
+      btn.classList.add('tts-on');
+      btn.title = 'Voice ON — click to mute';
+    }
+  }, 300);
+});
+</script>
+</body>
+</html>

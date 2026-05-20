@@ -1,0 +1,17 @@
+# ⚠️  IMPORTANT: This file is a pointer only!
+# 
+# The actual requirements are in the backend folder:
+# 
+#   backend/requirements.txt           - Core packages (REQUIRED)
+#   backend/requirements-cloud.txt     - Cloud providers (optional)
+#   backend/requirements-voice.txt     - Voice features (optional)
+#
+# Installation:
+#
+#   cd backend
+#   python3 -m venv venv
+#   source venv/bin/activate
+#   pip install -r requirements.txt
+#
+# For detailed instructions, see:
+#   START_HERE.md or QUICK_START.md

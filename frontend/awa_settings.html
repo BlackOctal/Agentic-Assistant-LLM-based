@@ -1,0 +1,344 @@
+<!-- 
+  BlackOctal AI OS - AWA Settings Panel
+  Add this HTML to your settings/sidebar section
+  Requires: action_popups.js, awa_controller.js
+-->
+
+<div id="awa-settings-panel" class="awa-settings">
+  <div class="awa-settings-header">
+    <span>⚡</span>
+    <h3>AWA Permissions & Settings</h3>
+  </div>
+
+  <!-- Wake Word -->
+  <section class="awa-section">
+    <h4>Wake Word</h4>
+    <p class="awa-desc">Say "AWA", "Hey AWA", or "Hi AWA" to activate voice mode</p>
+    <div class="awa-toggle-row">
+      <span>Enable Wake Word Detection</span>
+      <label class="awa-toggle">
+        <input type="checkbox" id="toggle-wake-word" onchange="window._awaSettings.toggleWakeWord(this.checked)">
+        <span class="awa-slider"></span>
+      </label>
+    </div>
+    <div class="awa-status-row" id="awa-wake-status">
+      <div class="awa-dot-sm off"></div>
+      <span>Wake word off</span>
+    </div>
+  </section>
+
+  <!-- Action Permissions -->
+  <section class="awa-section">
+    <h4>Action Permissions</h4>
+    <p class="awa-desc">Control what AWA can do automatically</p>
+    <div id="awa-permissions-list" class="awa-perms">
+      <!-- Populated by JS -->
+    </div>
+    <button class="awa-save-btn" onclick="window._awaSettings.savePermissions()">Save Permissions</button>
+  </section>
+
+  <!-- Email SMTP -->
+  <section class="awa-section">
+    <h4>✉️ Email (SMTP)</h4>
+    <p class="awa-desc">Configure to send emails directly. Without this, AWA opens your email app.</p>
+    <div class="awa-field">
+      <label>SMTP Host</label>
+      <input id="smtp-host" type="text" placeholder="smtp.gmail.com" value="smtp.gmail.com"/>
+    </div>
+    <div class="awa-field">
+      <label>SMTP Port</label>
+      <input id="smtp-port" type="number" placeholder="587" value="587"/>
+    </div>
+    <div class="awa-field">
+      <label>Email Address</label>
+      <input id="smtp-user" type="email" placeholder="your@email.com"/>
+    </div>
+    <div class="awa-field">
+      <label>App Password</label>
+      <input id="smtp-pass" type="password" placeholder="App password (not your main password)"/>
+    </div>
+    <p class="awa-hint">For Gmail: <a href="https://myaccount.google.com/apppasswords" target="_blank">Create App Password ↗</a></p>
+    <div class="awa-row">
+      <button class="awa-test-btn" onclick="window._awaSettings.testEmail()">Test Connection</button>
+      <button class="awa-save-btn" onclick="window._awaSettings.saveEmail()">Save Email Config</button>
+    </div>
+    <div id="email-status" class="awa-status-msg"></div>
+  </section>
+
+  <!-- Voice Settings -->
+  <section class="awa-section">
+    <h4>🔊 Voice Response</h4>
+    <div class="awa-toggle-row">
+      <span>Auto-speak AI responses</span>
+      <label class="awa-toggle">
+        <input type="checkbox" id="toggle-tts" onchange="window._awaSettings.toggleTTS(this.checked)" checked>
+        <span class="awa-slider"></span>
+      </label>
+    </div>
+    <div class="awa-field">
+      <label>Voice</label>
+      <select id="tts-voice">
+        <option value="en-US-GuyNeural">Guy (US)</option>
+        <option value="en-US-JennyNeural">Jenny (US)</option>
+        <option value="en-GB-RyanNeural">Ryan (UK)</option>
+        <option value="en-GB-SoniaNeural">Sonia (UK)</option>
+        <option value="en-AU-NatashaNeural">Natasha (AU)</option>
+      </select>
+    </div>
+  </section>
+</div>
+
+<style>
+.awa-settings {
+  background: #0f1624;
+  border: 1px solid rgba(99,102,241,0.2);
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.awa-settings-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 20px;
+  background: rgba(99,102,241,0.08);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.awa-settings-header h3 { margin: 0; color: #e5e7eb; font-size: 15px; }
+
+.awa-section {
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.awa-section:last-child { border-bottom: none; }
+.awa-section h4 { margin: 0 0 6px; color: #9ca3af; font-size: 13px; font-weight: 600; }
+.awa-desc { margin: 0 0 14px; color: #6b7280; font-size: 12px; }
+
+.awa-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+  color: #d1d5db; font-size: 13px;
+}
+
+.awa-toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+.awa-toggle input { opacity: 0; width: 0; height: 0; }
+.awa-slider {
+  position: absolute; inset: 0;
+  background: #374151; border-radius: 24px; cursor: pointer;
+  transition: background 0.2s;
+}
+.awa-slider::before {
+  content: ''; position: absolute;
+  width: 18px; height: 18px;
+  left: 3px; bottom: 3px;
+  background: white; border-radius: 50%;
+  transition: transform 0.2s;
+}
+.awa-toggle input:checked + .awa-slider { background: #6366f1; }
+.awa-toggle input:checked + .awa-slider::before { transform: translateX(20px); }
+
+.awa-status-row {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: #6b7280;
+}
+.awa-dot-sm {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.awa-dot-sm.off { background: #374151; }
+.awa-dot-sm.passive { background: #6366f1; animation: awaDot 2s infinite; }
+.awa-dot-sm.active { background: #22c55e; animation: awaDot 1s infinite; }
+@keyframes awaDot {
+  0%,100%{opacity:1} 50%{opacity:0.4}
+}
+
+.awa-perms { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.awa-perm-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; padding: 8px 12px;
+  color: #d1d5db; font-size: 13px;
+}
+.awa-perm-label { display: flex; align-items: center; gap: 8px; }
+.awa-perm-icon { font-size: 15px; }
+
+.awa-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+.awa-field label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
+.awa-field input, .awa-field select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px; color: #e5e7eb;
+  padding: 8px 12px; font-size: 13px; font-family: inherit; outline: none;
+  transition: border-color 0.15s;
+}
+.awa-field input:focus, .awa-field select:focus { border-color: rgba(99,102,241,0.5); }
+option { background: #1f2937; }
+
+.awa-hint { margin: 0 0 12px; color: #6b7280; font-size: 12px; }
+.awa-hint a { color: #818cf8; }
+
+.awa-row { display: flex; gap: 8px; margin-bottom: 10px; }
+
+.awa-save-btn, .awa-test-btn {
+  padding: 8px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: inherit; border: none; transition: opacity 0.15s;
+}
+.awa-save-btn { background: #6366f1; color: white; }
+.awa-test-btn { background: rgba(255,255,255,0.06); color: #9ca3af; border: 1px solid rgba(255,255,255,0.1); }
+.awa-save-btn:hover, .awa-test-btn:hover { opacity: 0.85; }
+
+.awa-status-msg {
+  font-size: 12px; margin-top: 6px;
+  padding: 6px 10px; border-radius: 6px;
+  display: none;
+}
+.awa-status-msg.success { display:block; background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+.awa-status-msg.error { display:block; background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+</style>
+
+<script>
+window._awaSettings = {
+  _permissions: {},
+  _ttsEnabled: true,
+  
+  async init() {
+    // Load permissions
+    const r = await fetch('/api/actions/permissions');
+    const data = await r.json();
+    this._permissions = data.permissions || {};
+    this._renderPermissions();
+    
+    // Check wake word status
+    this._updateWakeStatus();
+    
+    // Check email status
+    const emailR = await fetch('/api/actions/email/status');
+    const emailData = await emailR.json();
+    if (emailData.smtp_user) {
+      document.getElementById('smtp-user').value = emailData.smtp_user + '...';
+    }
+  },
+  
+  _permissionLabels: {
+    send_email: { icon: '✉️', label: 'Send Emails' },
+    open_browser: { icon: '🌐', label: 'Open Browser' },
+    play_youtube: { icon: '▶️', label: 'Play YouTube' },
+    create_file: { icon: '📄', label: 'Create Files' },
+    delete_file: { icon: '🗑️', label: 'Delete Files' },
+    open_application: { icon: '🖥️', label: 'Launch Apps' },
+    create_alarm: { icon: '⏰', label: 'Set Alarms' },
+    create_reminder: { icon: '🔔', label: 'Set Reminders' },
+    write_document: { icon: '📝', label: 'Write Documents' },
+    read_file: { icon: '📖', label: 'Read Files' },
+    system_volume: { icon: '🔊', label: 'Control Volume' },
+    open_url: { icon: '🔗', label: 'Open URLs' },
+  },
+  
+  _renderPermissions() {
+    const container = document.getElementById('awa-permissions-list');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    for (const [key, enabled] of Object.entries(this._permissions)) {
+      const meta = this._permissionLabels[key] || { icon: '⚙️', label: key };
+      const row = document.createElement('div');
+      row.className = 'awa-perm-row';
+      row.innerHTML = `
+        <div class="awa-perm-label">
+          <span class="awa-perm-icon">${meta.icon}</span>
+          <span>${meta.label}</span>
+        </div>
+        <label class="awa-toggle">
+          <input type="checkbox" data-perm="${key}" ${enabled ? 'checked' : ''} 
+            onchange="window._awaSettings._permissions['${key}'] = this.checked">
+          <span class="awa-slider"></span>
+        </label>`;
+      container.appendChild(row);
+    }
+  },
+  
+  async savePermissions() {
+    await fetch('/api/actions/permissions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(this._permissions)
+    });
+    window.ActionToast && ActionToast.show('Permissions saved!', 'success', 2000);
+  },
+  
+  toggleWakeWord(enabled) {
+    const controller = window._awaController;
+    if (!controller) return;
+    if (enabled) {
+      controller.enableWakeWord();
+    } else {
+      controller.disableWakeWord();
+    }
+    this._updateWakeStatus(enabled ? 'passive' : 'off');
+  },
+  
+  _updateWakeStatus(status) {
+    const statusRow = document.getElementById('awa-wake-status');
+    if (!statusRow) return;
+    const dot = statusRow.querySelector('.awa-dot-sm');
+    const label = statusRow.querySelector('span');
+    const active = window._awaController?._wakeEngine?.isActive;
+    const s = status || (active ? 'passive' : 'off');
+    dot.className = `awa-dot-sm ${s}`;
+    label.textContent = s === 'passive' ? 'Listening for "AWA"...' : 'Wake word disabled';
+    
+    const toggle = document.getElementById('toggle-wake-word');
+    if (toggle) toggle.checked = (s !== 'off');
+  },
+  
+  toggleTTS(enabled) {
+    this._ttsEnabled = enabled;
+    localStorage.setItem('awa_tts', enabled);
+  },
+  
+  async saveEmail() {
+    const config = {
+      smtp_host: document.getElementById('smtp-host').value,
+      smtp_port: document.getElementById('smtp-port').value,
+      smtp_user: document.getElementById('smtp-user').value,
+      smtp_pass: document.getElementById('smtp-pass').value,
+    };
+    
+    // Save to .env via API (or show instructions)
+    const statusEl = document.getElementById('email-status');
+    statusEl.className = 'awa-status-msg info';
+    statusEl.textContent = `Add to your .env:\nSMTP_HOST=${config.smtp_host}\nSMTP_PORT=${config.smtp_port}\nSMTP_USER=${config.smtp_user}\nSMTP_PASS=<your-app-password>`;
+    statusEl.style.display = 'block';
+    statusEl.style.whiteSpace = 'pre';
+    window.ActionToast && ActionToast.show('Add SMTP settings to .env and restart server', 'info', 5000);
+  },
+  
+  async testEmail() {
+    const statusEl = document.getElementById('email-status');
+    statusEl.className = 'awa-status-msg';
+    statusEl.textContent = 'Testing...';
+    statusEl.style.display = 'block';
+    
+    try {
+      const r = await fetch('/api/actions/email/status');
+      const data = await r.json();
+      if (data.configured) {
+        statusEl.className = 'awa-status-msg success';
+        statusEl.textContent = `✅ SMTP configured: ${data.smtp_user} via ${data.smtp_host}`;
+      } else {
+        statusEl.className = 'awa-status-msg error';
+        statusEl.textContent = '❌ SMTP not configured. Add to .env file.';
+      }
+    } catch(e) {
+      statusEl.className = 'awa-status-msg error';
+      statusEl.textContent = '❌ Error checking status';
+    }
+  }
+};
+
+// Init on load
+document.addEventListener('DOMContentLoaded', () => {
+  window._awaSettings.init();
+});
+</script>

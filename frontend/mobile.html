@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#080810"/>
+<title>NOVA Mobile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;background:#080810;color:#e8e8f2;font-family:'Syne',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#080810;--surface:#10101c;--card:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.07);--accent:#b8ff47;
+  --accent-dim:rgba(184,255,71,0.12);--text:#e8e8f2;
+  --muted:#55556a;--danger:#ff4757;
+}
+.page{position:fixed;inset:0;display:flex;flex-direction:column;transition:opacity .25s,transform .25s}
+.page.hidden{opacity:0;pointer-events:none;transform:scale(.97)}
+
+/* ── PIN SCREEN ─────────────────────────────── */
+#pin-page{background:var(--bg);align-items:center;justify-content:center}
+.pin-logo{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:36px}
+.pin-hex{width:52px;height:52px;background:linear-gradient(135deg,#3b0764,#7c3aed);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(124,58,237,.5)}
+.pin-hex svg{width:22px;height:22px;fill:none;stroke:#e9d5ff;stroke-width:2}
+.pin-name{font-size:22px;font-weight:800;letter-spacing:3px}
+.pin-sub{font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'DM Mono',monospace}
+.pin-label{font-size:11px;letter-spacing:2px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:20px;text-align:center}
+.pin-dots{display:flex;gap:16px;margin-bottom:40px;justify-content:center}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);transition:all .15s}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(184,255,71,.5)}
+.pin-dot.error{background:var(--danger);border-color:var(--danger);box-shadow:0 0 10px rgba(255,71,87,.5)}
+.pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:260px}
+.pin-key{height:64px;border-radius:16px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:20px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;user-select:none}
+.pin-key:active{background:var(--accent-dim);border-color:rgba(184,255,71,.3);transform:scale(.94)}
+.pin-key.del{font-size:16px;color:var(--muted)}
+.pin-key.del:active{color:var(--danger)}
+.pin-key.zero{grid-column:2}
+.pin-err{font-size:11px;color:var(--danger);font-family:'DM Mono',monospace;margin-top:16px;letter-spacing:1px;text-align:center;min-height:16px}
+
+/* ── MAIN APP ───────────────────────────────── */
+#main-page{flex-direction:column}
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.s-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 7px var(--accent);animation:sPulse 2s ease-in-out infinite}
+.s-dot.off{background:var(--danger);box-shadow:0 0 7px var(--danger);animation:none}
+@keyframes sPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+.app-name{font-size:16px;font-weight:800;letter-spacing:3px}
+.conn-ip{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:1px;color:var(--muted);margin-top:1px}
+.hdr-right{display:flex;gap:10px}
+.hbtn{width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;position:relative}
+.hbtn:active{background:var(--accent-dim);color:var(--accent)}
+.t-badge{position:absolute;top:-3px;right:-3px;width:15px;height:15px;border-radius:50%;background:var(--accent);color:#080810;font-size:9px;font-weight:800;display:none;align-items:center;justify-content:center}
+
+.app-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.orb-section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 0 8px;min-height:0}
+#orb-canvas{display:block;border-radius:50%}
+.orb-status{font-size:13px;font-weight:600;letter-spacing:.5px;color:var(--muted);min-height:20px;text-align:center;transition:color .3s}
+.orb-status[data-state="listening"]{color:#22c55e}
+.orb-status[data-state="thinking"]{color:#f59e0b}
+.orb-status[data-state="speaking"]{color:#38bdf8}
+.tap-hint{font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'DM Mono',monospace;text-align:center;opacity:.5;transition:opacity .3s}
+
+.transcript{flex-shrink:0;max-height:195px;overflow-y:auto;padding:0 16px 8px;display:flex;flex-direction:column;gap:8px}
+.transcript::-webkit-scrollbar{width:3px}
+.transcript::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.t-bub{padding:9px 13px;border-radius:16px;font-size:13px;line-height:1.5;max-width:85%;animation:bIn .2s ease-out}
+@keyframes bIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.t-user{align-self:flex-end;background:var(--accent);color:#080810;font-weight:600;border-bottom-right-radius:4px}
+.t-nova{align-self:flex-start;background:var(--surface);border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:12px;border-bottom-left-radius:4px}
+.t-nova-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);display:block;margin-bottom:4px;font-weight:700}
+
+.input-bar{padding:10px 14px;border-top:1px solid var(--border);background:var(--surface);display:flex;gap:10px;align-items:flex-end;flex-shrink:0}
+.chat-ta{flex:1;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:10px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;resize:none;outline:none;min-height:40px;max-height:100px;line-height:1.4;transition:border-color .2s}
+.chat-ta:focus{border-color:rgba(184,255,71,.35)}
+.chat-ta::placeholder{color:var(--muted)}
+.c-btn{width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s}
+.c-btn:active{transform:scale(.9)}
+.btn-send{background:var(--accent);color:#080810}
+.btn-mic{background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:18px}
+.btn-mic.on{background:var(--danger);color:#fff;border-color:var(--danger);animation:mRing .8s ease-in-out infinite}
+@keyframes mRing{0%,100%{box-shadow:0 0 0 0 rgba(255,71,87,.4)}50%{box-shadow:0 0 0 9px rgba(255,71,87,0)}}
+
+/* ── PANELS ─────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.s-panel{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:20px 18px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:78dvh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);z-index:51}
+.overlay.open .s-panel{transform:translateY(0)}
+.drag-bar{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 16px}
+.panel-title{font-size:15px;font-weight:800;letter-spacing:1px;margin-bottom:4px}
+.p-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:12px;flex-shrink:0}
+.p-tab{flex:1;padding:8px;text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.p-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.p-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.p-list::-webkit-scrollbar{width:3px}
+.t-card{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;background:var(--card);border:1px solid var(--border);border-radius:14px;animation:bIn .2s ease-out}
+.t-card.done{opacity:.4}
+.t-chk{width:19px;height:19px;border-radius:5px;border:1.5px solid var(--muted);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:#080810;transition:all .2s;margin-top:1px}
+.t-card.done .t-chk{background:var(--accent);border-color:var(--accent)}
+.t-body{flex:1}
+.t-txt{font-size:13px;line-height:1.4}
+.t-card.done .t-txt{text-decoration:line-through;color:var(--muted)}
+.t-time{font-size:9px;color:rgba(71,200,255,.8);font-family:'DM Mono',monospace;margin-top:3px}
+.t-del{color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;transition:color .2s}
+.t-del:active{color:var(--danger)}
+.t-type-tag{font-size:8px;letter-spacing:1px;padding:1px 5px;border-radius:4px;margin-top:2px;display:inline-block;font-weight:700}
+.t-type-todo{background:rgba(184,255,71,.12);color:var(--accent)}
+.t-type-reminder{background:rgba(71,200,255,.12);color:rgba(71,200,255,.9)}
+.t-type-note{background:rgba(255,159,67,.12);color:rgba(255,159,67,.9)}
+.t-type-checklist{background:rgba(167,139,250,.12);color:rgba(167,139,250,.9)}
+.add-row{display:flex;gap:8px;margin-top:10px;flex-shrink:0}
+.add-inp{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+.add-inp:focus{border-color:rgba(184,255,71,.35)}
+.add-inp::placeholder{color:var(--muted)}
+.add-btn{padding:10px 16px;border-radius:12px;background:var(--accent);color:#080810;border:none;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.add-btn:active{transform:scale(.95)}
+.empty-p{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:30px}
+.empty-ico{font-size:36px;opacity:.35}
+.empty-lbl{font-size:12px}
+.f-lbl{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.f-inp{width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 13px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;margin-bottom:14px;transition:border-color .2s}
+.f-inp:focus{border-color:rgba(184,255,71,.4)}
+.f-hint{font-size:10px;color:var(--muted);margin-top:-10px;margin-bottom:14px;font-family:'DM Mono',monospace}
+.f-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.f-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.f-toggle-track{width:38px;height:20px;border-radius:10px;background:#374151;position:relative;transition:background .2s;flex-shrink:0}
+.f-toggle-track.on{background:var(--accent)}
+.f-toggle-thumb{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#080810;transition:transform .2s}
+.f-toggle-track.on .f-toggle-thumb{transform:translateX(18px)}
+.s-btns{display:flex;gap:10px;margin-top:4px}
+.s-scroll{flex:1;overflow-y:auto}
+.btn-prim{flex:1;padding:13px;border-radius:13px;background:var(--accent);color:#080810;border:none;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-prim:active{transform:scale(.97)}
+.btn-ghost{flex:1;padding:13px;border-radius:13px;background:var(--card);color:var(--muted);border:1px solid var(--border);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;cursor:pointer}
+.s-section{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700;padding:10px 0 6px;border-top:1px solid var(--border);margin-top:4px}
+
+#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:9px 18px;font-size:12px;font-family:'DM Mono',monospace;color:var(--text);white-space:nowrap;opacity:0;pointer-events:none;transition:all .22s ease;z-index:200}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.loading-spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ══ PIN PAGE ══════════════════════════════════════════════════════ -->
+<div class="page" id="pin-page">
+  <div class="pin-logo">
+    <div class="pin-hex">
+      <svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>
+    </div>
+    <div class="pin-name">NOVA</div>
+    <div class="pin-sub">MOBILE ACCESS</div>
+  </div>
+  <div class="pin-label" id="pin-label">ENTER PIN</div>
+  <div class="pin-dots" id="pin-dots">
+    <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pin-keypad">
+    <div class="pin-key" onclick="PK('1')">1</div><div class="pin-key" onclick="PK('2')">2</div><div class="pin-key" onclick="PK('3')">3</div>
+    <div class="pin-key" onclick="PK('4')">4</div><div class="pin-key" onclick="PK('5')">5</div><div class="pin-key" onclick="PK('6')">6</div>
+    <div class="pin-key" onclick="PK('7')">7</div><div class="pin-key" onclick="PK('8')">8</div><div class="pin-key" onclick="PK('9')">9</div>
+    <div class="pin-key del zero" onclick="PD()">⌫</div>
+  </div>
+  <div class="pin-err" id="pin-err"></div>
+</div>
+
+<!-- ══ MAIN PAGE ══════════════════════════════════════════════════════ -->
+<div class="page hidden" id="main-page">
+  <div class="app-header">
+    <div class="hdr-left">
+      <div class="s-dot off" id="s-dot"></div>
+      <div>
+        <div class="app-name">NOVA</div>
+        <div class="conn-ip" id="conn-ip">not connected</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="hbtn" onclick="openP('tasks-panel')">✅<div class="t-badge" id="t-badge"></div></div>
+      <div class="hbtn" onclick="openP('settings-panel')">⚙</div>
+    </div>
+  </div>
+
+  <div class="app-body" id="orb-tap-zone">
+    <div class="orb-section">
+      <canvas id="orb-canvas"></canvas>
+      <div class="orb-status" id="orb-status" data-state="idle">Tap to speak</div>
+      <div class="tap-hint" id="tap-hint">TAP ORB · OR TYPE BELOW</div>
+    </div>
+    <div class="transcript" id="transcript"></div>
+  </div>
+
+  <div class="input-bar">
+    <button class="c-btn btn-mic" id="mic-btn" onclick="toggleVoice()">🎤</button>
+    <textarea class="chat-ta" id="chat-input" placeholder="Ask NOVA anything…" rows="1"
+      onkeydown="handleKey(event)" oninput="autoSz(this)"></textarea>
+    <button class="c-btn btn-send" onclick="sendText()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ══ TASKS PANEL ════════════════════════════════════════════════════ -->
+<div class="overlay" id="tasks-panel" onclick="closeOnOv(event,'tasks-panel')">
+  <div class="s-panel">
+    <div class="drag-bar"></div>
+    <div class="panel-title">TASKS & REMINDERS</div>
+    <div class="p-tabs">
+      <div class="p-tab active" id="pt-todo" onclick="switchTab('todo')">TODO</div>
+      <div class="p-tab" id="pt-reminder" onclick="switchTab('reminder')">REMINDERS</div>
+      <div class="p-tab" id="pt-done" onclick="switchTab('done')">DONE</div>
+    </div>
+    <div class="p-list" id="task-list"></div>
+    <div class="add-row">
+      <input class="add-inp" id="new-task" type="text" placeholder="Add task… or just tell NOVA"/>
+      <button class="add-btn" onclick="addTaskUI()">ADD</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS PANEL ════════════════════════════════════════════════ -->
+<div class="overlay" id="settings-panel" onclick="closeOnOv(event,'settings-panel')">
+  <div class="s-panel">
+    <div class="drag-bar"></div>
+    <div class="panel-title">SETTINGS</div>
+    <div class="s-scroll">
+      <div class="f-lbl">TAILSCALE / LAN IP</div>
+      <input class="f-inp" id="s-ip" type="text" placeholder="100.x.x.x"/>
+      <div class="f-hint">Your laptop's Tailscale IP · run: tailscale ip -4</div>
+      <div class="f-lbl">PORT</div>
+      <input class="f-inp" id="s-port" type="text" placeholder="8000"/>
+      <div class="f-row">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text)">Use HTTPS</div>
+          <div style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace">Required for mic on mobile. Start server with <code style="background:rgba(255,255,255,.06);padding:1px 4px;border-radius:3px">HTTPS=true python main.py</code></div>
+        </div>
+        <div class="f-toggle" onclick="toggleHttps()" id="https-toggle">
+          <div class="f-toggle-track" id="https-track"><div class="f-toggle-thumb"></div></div>
+        </div>
+      </div>
+      <div class="s-section">SECURITY</div>
+      <div class="f-lbl">CHANGE PIN</div>
+      <input class="f-inp" id="s-pin" type="password" placeholder="New 4-digit PIN" maxlength="4" inputmode="numeric"/>
+      <div class="f-hint">Leave blank to keep current PIN</div>
+      <div class="s-section">VOICE</div>
+      <div class="f-lbl">STT ENGINE</div>
+      <select class="f-inp" id="s-stt" style="appearance:none;-webkit-appearance:none;margin-bottom:14px">
+        <option value="whisper">Whisper — server-side (more accurate)</option>
+        <option value="webspeech">Web Speech API — browser (instant)</option>
+      </select>
+      <div class="f-hint" style="margin-top:-10px;margin-bottom:14px">Whisper needs faster-whisper on your laptop. HTTPS required for both.</div>
+    </div>
+    <div class="s-btns">
+      <button class="btn-ghost" onclick="closeP('settings-panel')">CANCEL</button>
+      <button class="btn-prim" onclick="saveSettings()">SAVE →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ── State ─────────────────────────────────────────────────────────
+const S={
+  url:    localStorage.getItem('nova_url')||'',
+  pinH:   localStorage.getItem('nova_pin')||'',
+  stt:    localStorage.getItem('nova_stt')||'whisper',
+  https:  localStorage.getItem('nova_https')==='true',
+  clientId: (()=>{let id=localStorage.getItem('nova_client_id');if(!id){id='mobile_'+Math.random().toString(36).slice(2,10);localStorage.setItem('nova_client_id',id);}return id;})(),
+  conn:   false, tab:'todo', chatWS: null,
+  tasks:  [],   // cached from server; updated on every panel open
+  running:false, stream:null, audioCtx:null,
+  analyser:null, mediaRec:null, chunks:[],
+  silT:null, maxT:null, lockT:null,
+};
+const LOCK_MS=10*60*1000;
+
+// ── PIN ───────────────────────────────────────────────────────────
+let pinBuf='', pinMode='enter', pinNew='';
+function hPin(p){let h=0;for(let c of p)h=((h<<5)-h)+c.charCodeAt(0);return(h>>>0).toString(36)}
+function initPin(){ if(!S.pinH){pinMode='set';}else{pinMode='enter';} upLabel(); }
+function upLabel(){
+  const l=document.getElementById('pin-label');
+  l.textContent=pinMode==='set'?'SET A 4-DIGIT PIN':pinMode==='confirm'?'CONFIRM PIN':'ENTER PIN';
+  pinBuf=''; upDots(); clrErr();
+}
+function PK(d){ if(pinBuf.length>=4)return; pinBuf+=d; upDots(); if(pinBuf.length===4)setTimeout(subPin,120); }
+function PD(){ if(pinBuf.length)pinBuf=pinBuf.slice(0,-1); upDots(); clrErr(); }
+function upDots(err=false){ for(let i=0;i<4;i++){const d=document.getElementById('d'+i);d.classList.toggle('filled',i<pinBuf.length&&!err);d.classList.toggle('error',err&&i<4);} }
+function clrErr(){ document.getElementById('pin-err').textContent=''; upDots(false); }
+function subPin(){
+  if(pinMode==='set'){pinNew=pinBuf;pinMode='confirm';upLabel();return;}
+  if(pinMode==='confirm'){
+    if(pinBuf!==pinNew){pinErr("PINs don't match — retry");pinMode='set';pinNew='';setTimeout(upLabel,800);return;}
+    S.pinH=hPin(pinBuf);localStorage.setItem('nova_pin',S.pinH);unlock();return;
+  }
+  if(hPin(pinBuf)===S.pinH){unlock();}
+  else{pinErr('Incorrect PIN');pinBuf='';setTimeout(()=>upDots(false),700);}
+}
+function pinErr(m){ upDots(true); document.getElementById('pin-err').textContent=m; if(navigator.vibrate)navigator.vibrate([60,40,60]); }
+function unlock(){
+  document.getElementById('pin-page').classList.add('hidden');
+  document.getElementById('main-page').classList.remove('hidden');
+  startLock(); initOrb();
+  upHttpsToggle();
+  if(!S.url)setTimeout(()=>openP('settings-panel'),600);
+  else{ping();loadTasks();connectChatWS();}
+}
+function lock(){
+  stopVoice(); closeP('tasks-panel'); closeP('settings-panel');
+  document.getElementById('main-page').classList.add('hidden');
+  document.getElementById('pin-page').classList.remove('hidden');
+  pinMode='enter'; upLabel();
+}
+function startLock(){ clearTimeout(S.lockT); S.lockT=setTimeout(lock,LOCK_MS); }
+function rstLock(){ startLock(); }
+document.addEventListener('touchstart',rstLock,{passive:true});
+document.addEventListener('click',rstLock,{passive:true});
+
+// ── ORB RENDERER ──────────────────────────────────────────────────
+class Orb{
+  constructor(c){this.c=c;this.x=c.getContext('2d');this.state='idle';this._a=0;this._aT=0;this._t=0;this._r=null;}
+  start(){const f=(ts)=>{this._t=ts/1000;this._draw();this._r=requestAnimationFrame(f);};this._r=requestAnimationFrame(f);}
+  stop(){if(this._r){cancelAnimationFrame(this._r);this._r=null;}}
+  setState(s){this.state=s;}
+  setAmp(a){this._aT=Math.min(Math.max(a,0),1);}
+  _draw(){
+    const{x,c}=this,W=c.width,H=c.height,cx=W/2,cy=H/2,t=this._t;
+    this._a+=(this._aT-this._a)*.15;
+    const amp=this._a;
+    x.clearRect(0,0,W,H);
+    const BASE=W*.24;
+    const PAL={
+      idle:     {c1:'#3b0764',c2:'#7c3aed',rgb:'124,58,237'},
+      listening:{c1:'#14532d',c2:'#22c55e',rgb:'34,197,94'},
+      thinking: {c1:'#78350f',c2:'#f59e0b',rgb:'245,158,11'},
+      speaking: {c1:'#0c4a6e',c2:'#38bdf8',rgb:'56,189,248'},
+    };
+    const p=PAL[this.state]||PAL.idle;
+    const gR=BASE*1.35+(this.state==='listening'?amp*BASE*.55:0);
+    const gG=x.createRadialGradient(cx,cy,BASE*.4,cx,cy,gR+BASE*.9);
+    gG.addColorStop(0,`rgba(${p.rgb},.20)`);gG.addColorStop(1,`rgba(${p.rgb},0)`);
+    x.beginPath();x.arc(cx,cy,gR+BASE*.9,0,Math.PI*2);x.fillStyle=gG;x.fill();
+    for(let i=4;i>=1;i--){
+      let ra;
+      switch(this.state){
+        case'listening':ra=amp*(1-(i-1)/4)*.85;break;
+        case'speaking': ra=(Math.sin(t*4.2+i*.85)*.5+.5)*.38;break;
+        case'thinking': ra=(Math.sin(t*1.7+i*.7)*.5+.5)*.20;break;
+        default:        ra=(Math.sin(t*.85+i*.5)*.5+.5)*.09;break;
+      }
+      if(ra<.015)continue;
+      const rR=BASE+i*BASE*.28*ra+4,opa=Math.max(0,(ra*.55)/Math.sqrt(i));
+      x.beginPath();x.arc(cx,cy,rR,0,Math.PI*2);
+      x.strokeStyle=`rgba(${p.rgb},${opa.toFixed(2)})`;x.lineWidth=1.6;x.stroke();
+    }
+    const oR=BASE+(this.state==='listening'?amp*BASE*.16:0);
+    const oG=x.createRadialGradient(cx-oR*.35,cy-oR*.35,oR*.05,cx,cy,oR);
+    oG.addColorStop(0,this.state==='idle'?'#c4b5fd':p.c2);
+    oG.addColorStop(.55,p.c2);oG.addColorStop(1,p.c1);
+    x.beginPath();x.arc(cx,cy,oR,0,Math.PI*2);x.fillStyle=oG;x.fill();
+    const hG=x.createRadialGradient(cx-oR*.35,cy-oR*.35,0,cx-oR*.35,cy-oR*.35,oR*.62);
+    hG.addColorStop(0,'rgba(255,255,255,.22)');hG.addColorStop(1,'rgba(255,255,255,0)');
+    x.beginPath();x.arc(cx,cy,oR,0,Math.PI*2);x.fillStyle=hG;x.fill();
+    if(this.state==='thinking'){
+      const a=t*3.6;x.lineCap='round';
+      x.beginPath();x.arc(cx,cy,oR+14,a,a+Math.PI*1.3);x.strokeStyle=p.c2;x.lineWidth=3;x.stroke();
+      x.beginPath();x.arc(cx,cy,oR+14,a+Math.PI,a+Math.PI*1.7);x.strokeStyle=`rgba(${p.rgb},.4)`;x.lineWidth=2;x.stroke();
+    }
+  }
+}
+
+let orb=null;
+function initOrb(){
+  const cv=document.getElementById('orb-canvas');
+  const dpr=window.devicePixelRatio||1;
+  const raw=Math.min(window.innerWidth*.60,270);
+  cv.style.width=raw+'px';cv.style.height=raw+'px';
+  cv.width=Math.round(raw*dpr);cv.height=Math.round(raw*dpr);
+  orb=new Orb(cv);orb.start();
+  document.getElementById('orb-tap-zone').addEventListener('click',e=>{
+    const r=cv.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const dx=e.clientX-cx,dy=e.clientY-cy;
+    if(Math.sqrt(dx*dx+dy*dy)<r.width*.6)toggleVoice();
+  });
+}
+function setOState(s){
+  if(orb)orb.setState(s);
+  const el=document.getElementById('orb-status');
+  el.textContent={idle:'Tap to speak',listening:'Listening…',thinking:'Thinking…',speaking:'Speaking…'}[s]||s;
+  el.setAttribute('data-state',s);
+  document.getElementById('tap-hint').style.opacity=(s==='idle')?'.5':'0';
+}
+function setAmp(a){if(orb)orb.setAmp(a);}
+
+// ── VOICE SESSION ─────────────────────────────────────────────────
+const SIL_THRESH=10, SIL_MS=1500, MAX_MS=30000;
+
+async function toggleVoice(){
+  if(!S.url){openP('settings-panel');return;}
+  S.running?stopVoice():startVoice();
+}
+async function startVoice(){
+  if(S.running)return;
+  S.running=true;
+  document.getElementById('mic-btn').classList.add('on');
+  if(!S.audioCtx)S.audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(S.audioCtx.state==='suspended')await S.audioCtx.resume();
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:16000,channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  }catch(e){
+    toast('⚠ Mic denied — need HTTPS. Enable in Settings.');
+    S.running=false;document.getElementById('mic-btn').classList.remove('on');return;
+  }
+  const src=S.audioCtx.createMediaStreamSource(S.stream);
+  S.analyser=S.audioCtx.createAnalyser();S.analyser.fftSize=512;
+  src.connect(S.analyser);
+  setOState('idle');listen();
+}
+function stopVoice(){
+  S.running=false;
+  clearTimeout(S.silT);clearTimeout(S.maxT);S.silT=null;S.maxT=null;
+  if(S.mediaRec&&S.mediaRec.state!=='inactive')try{S.mediaRec.stop();}catch(e){}
+  S.mediaRec=null;S.chunks=[];
+  if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;}
+  S.audioCtx=null;S.analyser=null;
+  document.getElementById('mic-btn').classList.remove('on');
+  setOState('idle');setAmp(0);
+}
+
+function listen(){
+  if(!S.running)return;
+  setOState('listening');S.chunks=[];
+  const mimes=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'];
+  const mime=mimes.find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch{return false}})||'';
+  try{S.mediaRec=new MediaRecorder(S.stream,mime?{mimeType:mime}:{});}
+  catch(e){S.mediaRec=new MediaRecorder(S.stream);}
+  S.mediaRec.ondataavailable=e=>{if(e.data&&e.data.size>0)S.chunks.push(e.data);};
+  S.mediaRec.onstop=()=>processAudio();
+  S.mediaRec.start(100);
+  ampLoop();
+  S.maxT=setTimeout(()=>{if(S.mediaRec&&S.mediaRec.state!=='inactive'){S.mediaRec.stop();clearTimeout(S.silT);}},MAX_MS);
+}
+function ampLoop(){
+  if(!S.running||!S.analyser)return;
+  const buf=new Uint8Array(S.analyser.frequencyBinCount);
+  S.analyser.getByteFrequencyData(buf);
+  const avg=buf.reduce((a,b)=>a+b,0)/buf.length;
+  setAmp(Math.min(avg/80,1));
+  if(avg<SIL_THRESH){if(!S.silT)S.silT=setTimeout(()=>{if(S.mediaRec&&S.mediaRec.state!=='inactive')S.mediaRec.stop();},SIL_MS);}
+  else{clearTimeout(S.silT);S.silT=null;}
+  requestAnimationFrame(ampLoop);
+}
+async function processAudio(){
+  S.mediaRec=null;if(!S.running)return;
+  clearTimeout(S.maxT);
+  const blob=new Blob(S.chunks,{type:S.chunks[0]?.type||'audio/webm'});
+  S.chunks=[];
+  if(blob.size<1000){setStatus('No speech — listening again…');await wait(500);return listen();}
+  setOState('thinking');setAmp(0);
+  let txt='';
+  if(S.stt==='whisper'){
+    setStatus('Transcribing…');
+    try{
+      const fd=new FormData();fd.append('audio',blob,'v.webm');fd.append('language','en');
+      const r=await fetch(`${S.url}/api/voice/transcribe`,{method:'POST',body:fd,signal:AbortSignal.timeout(15000)});
+      const d=await r.json();txt=d.text?.trim()||'';
+    }catch(e){setStatus('Transcription failed');await wait(1000);return listen();}
+  }
+  if(!txt){setStatus('Didn\'t catch that — listening again…');await wait(700);return listen();}
+  addBub('user',txt);
+  setStatus('Thinking…');
+  const ai=await streamChat(txt);
+  if(!ai||!S.running){if(S.running)listen();return;}
+  setOState('speaking');setStatus('Speaking…');
+  await speak(ai);
+  if(S.running){await wait(350);listen();}
+}
+
+// ── STREAMING CHAT ────────────────────────────────────────────────
+async function streamChat(msg){
+  setOState('thinking');
+  try{
+    // 2-minute timeout — local 14B models can be slow
+    const ctrl=new AbortController();
+    const tId=setTimeout(()=>ctrl.abort(),120000);
+    const r=await fetch(`${S.url}/api/chat`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:msg,session_id:'shared',stream:true,provider:'local',client_id:S.clientId}),
+      signal:ctrl.signal,
+    });
+    clearTimeout(tId);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const span=addBub('nova','');
+    const reader=r.body.getReader();
+    const dec=new TextDecoder();
+    let full='',buf='';
+    while(true){
+      const{value,done}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      // process complete lines only — avoids broken JSON from partial chunks
+      const lines=buf.split('\n');
+      buf=lines.pop();  // keep incomplete last line in buffer
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;
+        try{
+          const d=JSON.parse(line.slice(6));
+          if(d.chunk){full+=d.chunk;span.textContent=full;scrollT();}
+          if(d.done&&d.action_data)onAction(d.action_data);
+        }catch{}
+      }
+    }
+    setConn(true);return full;
+  }catch(e){
+    const msg2=e.name==='AbortError'?'Timed out — try a shorter message':e.message;
+    addBub('nova','⚠ '+msg2);setConn(false);return null;
+  }
+}
+
+// ── ACTION HANDLER ────────────────────────────────────────────────
+async function onAction(d){
+  if(!d)return;
+  // The backend auto-executes all execute_now actions, and the desktop
+  // handles UI-side effects via WebSocket chat_update.
+  // Here we only refresh the tasks panel when relevant.
+  const at=(d.action||d.action_type||'').toLowerCase();
+  if(at.includes('todo')||at.includes('task')||at.includes('note')||
+     at.includes('checklist')||at.includes('reminder')||at.includes('schedule')){
+    const msg=d.server_msg||'✓ Saved';
+    toast(msg);
+    await loadTasks();
+    upBadge();
+  } else if(d.server_msg){
+    toast(d.server_msg);
+  }
+}
+
+function speak(txt){
+  return new Promise(res=>{
+    if(!txt||txt.length>350){res();return;}
+    window.speechSynthesis?.cancel();
+    const u=new SpeechSynthesisUtterance(txt);
+    u.rate=1.0;u.pitch=1.0;
+    const vv=window.speechSynthesis?.getVoices()||[];
+    const best=vv.find(v=>v.lang.startsWith('en-US')&&v.name.includes('Google'))||vv.find(v=>v.lang==='en-US')||vv.find(v=>v.lang.startsWith('en'));
+    if(best)u.voice=best;
+    u.onend=u.onerror=()=>res();
+    setTimeout(res,7000);
+    const go=()=>window.speechSynthesis.speak(u);
+    vv.length>0?go():(window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;go();});
+  });
+}
+
+// ── TEXT CHAT ─────────────────────────────────────────────────────
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendText();}}
+function autoSz(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+async function sendText(){
+  const el=document.getElementById('chat-input');
+  const t=el.value.trim();if(!t)return;
+  if(!S.url){openP('settings-panel');return;}
+  el.value='';el.style.height='auto';
+  stopVoice();addBub('user',t);
+  const ai=await streamChat(t);
+  if(ai)await speak(ai);
+  setOState('idle');
+}
+
+// ── TRANSCRIPT ────────────────────────────────────────────────────
+function addBub(role,txt){
+  const wrap=document.getElementById('transcript');
+  const div=document.createElement('div');
+  div.className='t-bub t-'+(role==='user'?'user':'nova');
+  if(role==='nova'){const lbl=document.createElement('span');lbl.className='t-nova-lbl';lbl.textContent='NOVA';div.appendChild(lbl);}
+  const span=document.createElement('span');span.textContent=txt;div.appendChild(span);
+  wrap.appendChild(div);scrollT();return span;
+}
+function scrollT(){const t=document.getElementById('transcript');t.scrollTop=t.scrollHeight;}
+function setStatus(s){document.getElementById('orb-status').textContent=s;}
+
+// ── CHAT WEBSOCKET SYNC ───────────────────────────────────────────
+function connectChatWS(){
+  if(!S.url)return;
+  try{
+    const wsUrl=S.url.replace(/^https?/,'ws')+'/ws/chat';
+    const ws=new WebSocket(wsUrl);
+    S.chatWS=ws;
+    ws.onmessage=e=>{
+      try{
+        const d=JSON.parse(e.data);
+        if(d.type!=='chat_update')return;
+        if(d.client_id===S.clientId)return; // own message, already shown
+        addBub('user',d.user_msg);
+        addBub('nova',d.ai_msg);
+        scrollT();
+      }catch{}
+    };
+    ws.onclose=()=>{S.chatWS=null;if(S.url)setTimeout(connectChatWS,3000);};
+    ws.onerror=()=>{};
+  }catch(e){}
+}
+
+// ── CONNECTION ────────────────────────────────────────────────────
+function setConn(ok){
+  S.conn=ok;
+  document.getElementById('s-dot').classList.toggle('off',!ok);
+  document.getElementById('conn-ip').textContent=ok?S.url.replace(/^https?:\/\//,'').split(':')[0]:'not connected';
+}
+async function ping(){
+  if(!S.url){setConn(false);return;}
+  try{
+    const r=await fetch(`${S.url}/api/status`,{signal:AbortSignal.timeout(4000)});
+    setConn(r.ok);
+    if(r.ok){toast('✓ NOVA connected');loadTasks();if(!S.chatWS||S.chatWS.readyState!==1)connectChatWS();}
+  }catch{setConn(false);toast('⚠ Cannot reach NOVA');}
+}
+setInterval(()=>{if(S.url&&!S.running)ping();},30000);
+
+// ── SETTINGS ─────────────────────────────────────────────────────
+function upHttpsToggle(){
+  document.getElementById('https-track').classList.toggle('on',S.https);
+}
+function toggleHttps(){
+  S.https=!S.https;
+  localStorage.setItem('nova_https',S.https?'true':'false');
+  upHttpsToggle();
+}
+function openP(id){
+  if(id==='settings-panel'){
+    const raw=S.url.replace(/^https?:\/\//,'');
+    const p=raw.split(':');
+    document.getElementById('s-ip').value=p[0]||'';
+    document.getElementById('s-port').value=p[1]||'8000';
+    document.getElementById('s-stt').value=S.stt;
+    upHttpsToggle();
+  }
+  if(id==='tasks-panel')loadTasks();
+  document.getElementById(id).classList.add('open');
+}
+function closeP(id){document.getElementById(id).classList.remove('open');}
+function closeOnOv(e,id){if(e.target===e.currentTarget)closeP(id);}
+function saveSettings(){
+  const ip=document.getElementById('s-ip').value.trim();
+  const port=document.getElementById('s-port').value.trim()||'8000';
+  const pin=document.getElementById('s-pin').value.trim();
+  const stt=document.getElementById('s-stt').value;
+  if(!ip){toast('Enter an IP address');return;}
+  const scheme=S.https?'https':'http';
+  S.url=`${scheme}://${ip}:${port}`;localStorage.setItem('nova_url',S.url);
+  S.stt=stt;localStorage.setItem('nova_stt',stt);
+  if(pin.length===4&&/^\d{4}$/.test(pin)){S.pinH=hPin(pin);localStorage.setItem('nova_pin',S.pinH);}
+  toast('✓ Saved');closeP('settings-panel');ping();
+}
+
+// ── TASKS — backed by the server API ─────────────────────────────
+async function apiGet(path){
+  const r=await fetch(`${S.url}${path}`,{signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function apiPost(path,body){
+  const r=await fetch(`${S.url}${path}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(8000),
+  });
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function apiPut(path,body){
+  const r=await fetch(`${S.url}${path}`,{
+    method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(8000),
+  });
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function apiDel(path){
+  const r=await fetch(`${S.url}${path}`,{method:'DELETE',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function loadTasks(){
+  if(!S.url){renderTasks([]);return;}
+  try{
+    const d=await apiGet('/api/tasks');
+    S.tasks=d.tasks||[];
+    renderTasks(S.tasks);
+    upBadge();
+  }catch(e){
+    // fall through — show cached or empty
+    renderTasks(S.tasks);
+  }
+}
+
+async function addTaskUI(){
+  const el=document.getElementById('new-task');
+  const t=el.value.trim();
+  if(!t){toast('Enter a task');return;}
+  el.value='';
+  if(!S.url){toast('Connect to NOVA first');return;}
+  try{
+    const d=await apiPost('/api/tasks',{title:t,task_type:'todo',source:'mobile'});
+    S.tasks.unshift(d.task);
+    renderTasks(S.tasks);upBadge();
+    toast('✓ Added');
+  }catch(e){toast('⚠ Could not save: '+e.message);}
+}
+
+async function togTask(id){
+  const task=S.tasks.find(t=>t.id===id);
+  if(!task)return;
+  try{
+    const d=await apiPut(`/api/tasks/${id}`,{done:!task.done});
+    const idx=S.tasks.findIndex(t=>t.id===id);
+    if(idx!==-1)S.tasks[idx]=d.task;
+    renderTasks(S.tasks);upBadge();
+  }catch(e){toast('⚠ Update failed');}
+}
+
+async function delTask(id){
+  try{
+    await apiDel(`/api/tasks/${id}`);
+    S.tasks=S.tasks.filter(t=>t.id!==id);
+    renderTasks(S.tasks);upBadge();
+  }catch(e){toast('⚠ Delete failed');}
+}
+
+function switchTab(tab){
+  S.tab=tab;
+  ['todo','reminder','done'].forEach(t=>document.getElementById('pt-'+t).classList.toggle('active',t===tab));
+  renderTasks(S.tasks);
+}
+
+function renderTasks(tasks){
+  let list;
+  if(S.tab==='done'){
+    list=tasks.filter(t=>t.done||t.status==='completed');
+  }else if(S.tab==='reminder'){
+    list=tasks.filter(t=>!t.done&&t.status!=='completed'&&t.task_type==='reminder');
+  }else{
+    list=tasks.filter(t=>!t.done&&t.status!=='completed'&&t.task_type!=='reminder');
+  }
+  const el=document.getElementById('task-list');
+  if(!list.length){
+    const ico=S.tab==='done'?'🎯':S.tab==='reminder'?'⏰':'✅';
+    el.innerHTML=`<div class="empty-p"><div class="empty-ico">${ico}</div><div class="empty-lbl">No ${S.tab} items</div></div>`;
+    return;
+  }
+  const typeLabel={todo:'TODO',note:'NOTE',checklist:'LIST',reminder:'REMINDER'};
+  el.innerHTML=list.map(t=>{
+    const done=t.done||t.status==='completed';
+    const tt=t.task_type||'todo';
+    const tlbl=typeLabel[tt]||tt.toUpperCase();
+    const remindHtml=t.remind_at?`<div class="t-time">⏰ ${new Date(t.remind_at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:'';
+    return `<div class="t-card${done?' done':''}">
+      <div class="t-chk" onclick="togTask(${t.id})">${done?'✓':''}</div>
+      <div class="t-body">
+        <div class="t-txt">${t.title}</div>
+        <span class="t-type-tag t-type-${tt}">${tlbl}</span>
+        ${remindHtml}
+      </div>
+      <div class="t-del" onclick="delTask(${t.id})">✕</div>
+    </div>`;
+  }).join('');
+}
+
+function upBadge(){
+  const n=(S.tasks||[]).filter(t=>!t.done&&t.status!=='completed').length;
+  const b=document.getElementById('t-badge');
+  b.textContent=n||'';
+  b.style.display=n?'flex':'none';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+let toastT;
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2400);}
+
+// ── UTIL ──────────────────────────────────────────────────────────
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ── INIT ──────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  initPin();
+  document.getElementById('new-task').addEventListener('keydown',e=>{if(e.key==='Enter')addTaskUI();});
+});
+</script>
+</body>
+</html>
